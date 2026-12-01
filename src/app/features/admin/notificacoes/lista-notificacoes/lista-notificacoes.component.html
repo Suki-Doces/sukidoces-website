@@ -1,61 +1,59 @@
-<app-admin-page-header
-  title="Notificações"
-  description="Gerencie suas Mensagens aqui."
-  icon="bell" />
+<div class="admin-page">
+  <app-admin-page-header
+    title="Notificações"
+    description="Gerencie suas mensagens e atualizações aqui."
+    icon="bell" />
 
-<div class="container">
-  <div class="notificationContainer">
+  <section class="admin-card">
+    <div class="admin-toolbar">
+      <span class="admin-badge" [ngClass]="naoLidasTotal > 0 ? 'admin-badge--pending' : 'admin-badge--success'">{{ textoNaoLidas }}</span>
 
-    @if (notificacoes.length > 0) {
-      <button class="mark-as-read" (click)="marcarTodasComoLidas()">
-        Marcar mensagens como lidas!
-      </button>
-    }
+      @if (notificacoes.length > 0) {
+        <button type="button" class="admin-btn-secondary" (click)="marcarTodasComoLidas()">
+          Marcar todas como lidas
+        </button>
+      }
+    </div>
 
     @if (notificacoes.length === 0) {
-      <div class="empty-state">
-        <p>Você não tem novas notificações no momento.</p>
-      </div>
+      <p class="notif-empty">Você não tem novas notificações no momento.</p>
     }
 
-    @for (notificacao of notificacoes; track notificacao) {
-      <div class="notificationCard" [ngClass]="{'unread': !notificacao.lida}">
-        <img alt="icon" [src]="notificacao.icone" />
-        <div class="description">
-          <p>{{ notificacao.mensagem }}</p>
-          <p id="notif-time">{{ notificacao.tempo }}</p>
-        </div>
-        <button class="close-btn" (click)="fecharNotificacao(notificacao.id)">&times;</button>
-      </div>
-    }
+    <ul class="notif-list">
+      @for (notificacao of notificacoes; track notificacao) {
+        <li class="notif" [class.notif--unread]="!notificacao.lida">
+          <span class="notif-icon" aria-hidden="true">
+            <app-admin-icon [name]="notificacao.icone" />
+          </span>
 
-    <!-- PAGINAÇÃO -->
-    @if (totalPaginas > 1) {
-      <div class="pagination">
-        <button
-          class="page-btn prev"
-          (click)="mudarPagina(paginaAtual - 1)"
-          [disabled]="paginaAtual === 1">
-          ← Anterior
-        </button>
-        <div class="page-numbers">
-          @for (pagina of obterPaginasArray(); track pagina) {
-            <button
-              class="page-number"
-              [class.active]="pagina === paginaAtual"
-              (click)="mudarPagina(pagina)">
-              {{ pagina }}
-            </button>
-          }
-        </div>
-        <button
-          class="page-btn next"
-          (click)="mudarPagina(paginaAtual + 1)"
-          [disabled]="paginaAtual === totalPaginas">
-          Próxima →
-        </button>
-      </div>
-    }
+          <div class="notif-body">
+            <div class="notif-title-row">
+              <span class="notif-title">{{ notificacao.titulo }}</span>
+              @if (!notificacao.lida) {
+                <span class="notif-dot" title="Não lida" aria-label="Não lida">●</span>
+              }
+            </div>
+            <span class="notif-msg">{{ notificacao.mensagem }}</span>
+            <span class="notif-time" [title]="notificacao.tempo">{{ tempoRelativo(notificacao.dataCriacao) }}</span>
+          </div>
 
-  </div>
+          <button type="button" class="notif-close" aria-label="Remover notificação" (click)="fecharNotificacao(notificacao.id)">
+            <app-admin-icon name="x" />
+          </button>
+        </li>
+      }
+    </ul>
+
+    <div class="admin-pagination">
+      <span class="admin-pagination-info">Mostrando {{ inicioRegistros }} a {{ fimRegistros }} de {{ totalNotificacoes }} notificações</span>
+      <div class="admin-pagination-pages">
+        <button type="button" class="admin-page-btn" aria-label="Página anterior" (click)="mudarPagina(paginaAtual - 1)" [disabled]="paginaAtual === 1">‹</button>
+        @for (pagina of obterPaginasArray(); track pagina) {
+          <button type="button" class="admin-page-btn" [class.active]="pagina === paginaAtual"
+                  [attr.aria-current]="pagina === paginaAtual ? 'page' : null" (click)="mudarPagina(pagina)">{{ pagina }}</button>
+        }
+        <button type="button" class="admin-page-btn" aria-label="Próxima página" (click)="mudarPagina(paginaAtual + 1)" [disabled]="paginaAtual === totalPaginas">›</button>
+      </div>
+    </div>
+  </section>
 </div>

@@ -3,20 +3,23 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 import { AdminPageHeaderComponent } from 'src/app/shared/components/admin-page-header/admin-page-header.component';
+import { AdminIconComponent, AdminIconName } from 'src/app/shared/components/admin-icon/admin-icon.component';
 
 // Define o formato esperado para exibir a notificação no front
 interface Notificacao {
   id: number;
   mensagem: string;
   tempo: string;
-  icone: string;
+  icone: AdminIconName;
   lida: boolean;
+  titulo: string;
+  dataCriacao: string;
 }
 
 // Define o formato da resposta que vem da API (com paginação)
 interface PaginacaoResponse {
   notifications: any[];
-  unreadCount: number;
+  unreadCount?: number;
   pagination: {
     total: number;
     page: number;
@@ -27,9 +30,9 @@ interface PaginacaoResponse {
 
 @Component({
     selector: 'app-lista-notificacoes',
-    imports: [CommonModule, AdminPageHeaderComponent],
+    imports: [CommonModule, AdminIconComponent, AdminPageHeaderComponent],
     templateUrl: './lista-notificacoes.component.html',
-    styleUrls: ['./lista-notificacoes.component.css']
+    styleUrls: ['./lista-notificacoes.component.css', '../../../../shared/styles/admin-page.css']
 })
 export class ListaNotificacoesComponent implements OnInit {
   private http = inject(HttpClient);
@@ -40,6 +43,7 @@ export class ListaNotificacoesComponent implements OnInit {
   limite = 4;
   totalPaginas = 1;
   totalNotificacoes = 0;
+  naoLidas: number | null = null;
 
   private apiUrl = `${environment.apiUrl}/admin/notificacoes`;
 
@@ -58,13 +62,16 @@ export class ListaNotificacoesComponent implements OnInit {
             mensagem: n.mensagem,
             tempo: new Date(n.data_criacao).toLocaleDateString('pt-BR'),
             icone: this.getIconePorTipo(n.tipo, n.mensagem), // Passa tipo e mensagem para decidir o ícone
-            lida: n.lido
+            lida: n.lido,
+            titulo: this.getTitulo(n.tipo, n.mensagem),
+            dataCriacao: n.data_criacao
           };
         });
         
         // Atualiza controle de paginação
         this.totalNotificacoes = dados.pagination.total;
-        this.totalPaginas = dados.pagination.totalPages;
+        this.totalPaginas = Math.max(1, dados.pagination.totalPages);
+        this.naoLidas = dados.unreadCount ?? null;
       },
       error: (erro) => {
         console.error('Erro ao carregar notificações:', erro);
@@ -87,31 +94,80 @@ export class ListaNotificacoesComponent implements OnInit {
 
   // Lógica de prioridade para os ícones
   // O código lê de cima para baixo: a regra mais específica deve vir primeiro
-  getIconePorTipo(tipo: string, mensagem: string): string {
+  getIconePorTipo(tipo: string, mensagem: string): AdminIconName {
     const msg = mensagem.toLowerCase();
 
     // 1. Cancelamento tem prioridade máxima
     if (msg.includes('cancelado')) {
-      return 'assets/images/icons/Pedido-cancelado.svg';
+      return 'package-x';
     }
 
     // 2. Mudança de status (refresh)
-    if (msg.includes('enviado') || msg.includes('status') || msg.includes('atualizado')) {
-      return 'assets/images/icons/status-refresh-icon.svg';
+    if (msg.includes('enviado') || msg.includes('entregue') || msg.includes('status') || msg.includes('atualizado')) {
+      return 'package-check';
     }
 
     // 3. Novo pedido (pendente) - apenas se for pedido E não for pago
     if (msg.includes('pedido') && !msg.includes('pago')) {
-      return 'assets/images/icons/Pedido-de-Icon.svg';
+      return 'shopping-bag';
+    }
+
+    if (msg.includes('estoque')) {
+      return 'boxes';
     }
 
     // 4. Regras padrão para outros tipos caso não caia nas regras acima
     switch(tipo) {
-      case 'usuario': return 'assets/images/icons/User - Icon.svg';
-      case 'venda':   return 'assets/images/icons/Payment - icon.svg';
-      case 'carrinho': return 'assets/images/icons/Storage - Icon.svg';
-      default: return 'assets/images/icons/Message - icon.svg';
+      case 'usuario': return 'users';
+      case 'venda':   return 'credit-card';
+      case 'carrinho': return 'boxes';
+      default: return 'mail';
     }
+  }
+
+  getTitulo(tipo: string, mensagem: string): string {
+    const msg = mensagem.toLowerCase();
+    if (msg.includes('cancelado')) return 'Pedido cancelado';
+    if (msg.includes('entregue')) return 'Pedido entregue';
+    if (msg.includes('enviado') || msg.includes('status') || msg.includes('atualizado')) return 'Status do pedido atualizado';
+    if (msg.includes('pedido') && !msg.includes('pago')) return 'Novo pedido recebido';
+    if (msg.includes('estoque')) return 'Atenção ao estoque';
+    switch(tipo) {
+      case 'usuario': return 'Novo cliente';
+      case 'venda': return 'Nova venda';
+      case 'carrinho': return 'Atividade no carrinho';
+      default: return 'Nova mensagem de contato';
+    }
+  }
+
+  get naoLidasTotal(): number {
+    return this.naoLidas ?? this.notificacoes.filter(n => !n.lida).length;
+  }
+
+  get textoNaoLidas(): string {
+    const n = this.naoLidasTotal;
+    return n === 0 ? 'Nenhuma não lida' : n === 1 ? '1 não lida' : `${n} não lidas`;
+  }
+
+  tempoRelativo(iso: string): string {
+    const data = new Date(iso);
+    if (isNaN(data.getTime())) return '';
+    const minutos = Math.floor((Date.now() - data.getTime()) / 60000);
+    if (minutos < 1) return 'Agora mesmo';
+    if (minutos < 60) return `Há ${minutos} ${minutos === 1 ? 'minuto' : 'minutos'}`;
+    const horas = Math.floor(minutos / 60);
+    if (horas < 24) return `Há ${horas} ${horas === 1 ? 'hora' : 'horas'}`;
+    const dias = Math.floor(horas / 24);
+    if (dias < 7) return `Há ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+    return data.toLocaleDateString('pt-BR');
+  }
+
+  get inicioRegistros(): number {
+    return this.totalNotificacoes === 0 ? 0 : (this.paginaAtual - 1) * this.limite + 1;
+  }
+
+  get fimRegistros(): number {
+    return Math.min(this.paginaAtual * this.limite, this.totalNotificacoes);
   }
 
   // Requisição para marcar todas as mensagens como lidas
@@ -119,6 +175,7 @@ export class ListaNotificacoesComponent implements OnInit {
     this.http.put(`${this.apiUrl}/read-all`, {}).subscribe({
       next: () => {
         this.notificacoes.forEach(n => n.lida = true);
+        this.naoLidas = 0;
       },
       error: (err) => console.error('Erro ao marcar como lidas na API', err)
     });
@@ -128,8 +185,17 @@ export class ListaNotificacoesComponent implements OnInit {
   fecharNotificacao(id: number) {
     this.http.delete(`${this.apiUrl}/${id}`).subscribe({
       next: () => {
-        // Remove da lista local para atualizar a UI instantaneamente
+        const removida = this.notificacoes.find(n => n.id === id);
         this.notificacoes = this.notificacoes.filter(n => n.id !== id);
+        this.totalNotificacoes = Math.max(0, this.totalNotificacoes - 1);
+        if (removida && !removida.lida && this.naoLidas !== null) {
+          this.naoLidas = Math.max(0, this.naoLidas - 1);
+        }
+        this.totalPaginas = Math.max(1, Math.ceil(this.totalNotificacoes / this.limite));
+        if (this.paginaAtual > this.totalPaginas) {
+          this.paginaAtual = this.totalPaginas;
+        }
+        this.carregarNotificacoes();
       },
       error: (err) => console.error('Erro ao deletar notificação na API', err)
     });

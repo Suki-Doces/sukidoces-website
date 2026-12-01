@@ -1,201 +1,65 @@
-/* --- CABEÇALHO DA PÁGINA --- */
-#content-notifications {
-  margin-bottom: 17px;
-  padding-bottom: 15px;
-  border-bottom: 2px solid #ecf0f1;
-}
-
-#content-notifications h1 {
-  font-size: 2rem;
-  color: #2c3e50;
-  font-weight: 800;
-  margin-bottom: 6px;
-}
-
-#content-notifications p {
-  color: #7f8c8d;
-  font-size: 0.95rem;
-}
-
-/* --- CONTÊINER PRINCIPAL --- */
-.container {
+.notif-list {
+  list-style: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 22px;
 }
 
-.notificationContainer {
-  background-color: #f8fafd;
-  padding: 18px;
-  border-radius: 12px;
-  gap: 14px;
-  display: flex;
-  flex-direction: column;
-}
-
-/* --- BOTÃO DE MARCAR COMO LIDA --- */
-.mark-as-read {
-  align-self: flex-start;
-  padding: 10px 20px;
-  background-color: transparent;
-  border: 2px solid #007BFF;
-  color: #007BFF;
-  font-weight: 600;
-  border-radius: 5px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.mark-as-read:hover {
-  background-color: #007BFF;
-  color: white;
-}
-
-/* --- CARTÃO DE NOTIFICAÇÃO (TODOS IGUAIS) --- */
-.notificationCard {
+.notif {
   display: flex;
   align-items: center;
-  padding: 14px 18px;
-  border-radius: 12px;
-  
-  /* Fundo rosa para todas as notificações */
-  background-color: rgba(252, 215, 221, 0.361); 
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  
-  /* A ORDEM CERTA: O genérico primeiro, o específico depois! */
-  border: 1px solid #f0f0f0; 
-  border-left: 4px solid #d81b60; 
-  
-  transition: all 0.3s ease;
-  gap: 12px;
+  gap: 20px;
+  padding: 24px;
+  background: var(--admin-surface);
+  outline: 1px solid var(--admin-row-border);
+  outline-offset: -1px;
+  border-radius: 10px;
 }
 
-.notificationCard img {
-  width: 45px;
+.notif--unread {
+  background: var(--admin-unread-bg);
+  outline-color: var(--admin-unread-border);
 }
 
-.notificationCard .description {
+.notif-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-  flex: 1; /* Faz a descrição empurrar o X para o canto direito */
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent-icon);
+  --admin-icon-size: 22px;
 }
 
-.description p {
-  margin: 0;
-  color: #2c3e50;
-  font-weight: 500;
-}
+.notif-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.notif-title-row { display: flex; align-items: flex-start; gap: 10px; }
+.notif-title { font-size: 15px; line-height: normal; color: var(--admin-title); }
+.notif-dot { font-size: 12px; line-height: normal; color: var(--admin-primary); }
+.notif-msg { font-size: 13px; line-height: normal; color: var(--admin-nav-text); overflow-wrap: anywhere; }
+.notif-time { font-size: 11px; line-height: normal; color: var(--admin-faint); }
 
-#notif-time {
-  font-size: 12px;
-  color: #888;
-}
-
-/* --- BOTÃO DE FECHAR (X) --- */
-.close-btn {
+.notif-close {
+  display: flex;
+  flex-shrink: 0;
+  padding: 4px;
   background: none;
   border: none;
-  color: #aaa;
-  font-size: 1.8rem;
+  border-radius: 6px;
+  color: var(--admin-faint);
   cursor: pointer;
-  transition: color 0.3s;
-  padding: 0 10px;
+  --admin-icon-size: 18px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
+.notif-close:hover { background: var(--admin-accent-soft); color: var(--admin-accent); }
+.notif-close:focus-visible { outline: 2px solid var(--admin-accent-icon); outline-offset: 2px; }
 
-.close-btn:hover {
-  color: #e74c3c;
-}
+.notif-empty { font-size: 13px; line-height: normal; text-align: center; padding: 28px 0; color: var(--admin-nav-text); }
 
-/* --- ESTADO VAZIO (Quando não há notificações) --- */
-.empty-state {
-  text-align: center;
-  color: #888;
-  font-style: italic;
-  padding: 30px;
-}
-
-/* --- RESPONSIVIDADE (Para ecrãs menores/telemóveis) --- */
-@media (max-width: 600px) {
-  .notificationCard {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-/* --- PAGINAÇÃO --- */
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  margin-top: 30px;
-  padding-top: 20px;
-  border-top: 1px solid #e0e0e0;
-}
-
-.page-btn {
-  padding: 8px 16px;
-  background-color: #007BFF;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.page-btn:hover:not(:disabled) {
-  background-color: #0056b3;
-  transform: translateY(-2px);
-}
-
-.page-btn:disabled {
-  background-color: #ccc;
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.page-numbers {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.page-number {
-  padding: 8px 12px;
-  border: 2px solid #007BFF;
-  background-color: white;
-  color: #007BFF;
-  border-radius: 5px;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.3s ease;
-}
-
-.page-number:hover {
-  background-color: #f0f8ff;
-  transform: translateY(-2px);
-}
-
-.page-number.active {
-  background-color: #007BFF;
-  color: white;
-  box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
-}
-
-@media (max-width: 600px) {
-  .pagination {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .page-btn {
-    width: 100%;
-  }
-
-  .page-numbers {
-    width: 100%;
-  }
+@media (max-width: 768px) {
+  .notif { padding: 16px; gap: 14px; }
+  .notif-icon { width: 40px; height: 40px; }
 }
