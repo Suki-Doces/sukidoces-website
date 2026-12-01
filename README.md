@@ -51,6 +51,3 @@
 * Login as administrator to test:
 **Login:** admin@sukidoces.com
 **Password:** 123456"
-
-
-  Developed by crizzila (database), danielfontz (customer side), TiagoAntunes-Dev (seller/administrator side), and Unidadeobvia (login system).
