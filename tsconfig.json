@@ -2,10 +2,9 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "baseUrl": "./",
     "paths": {
       "src/*": [
-        "src/*"
+        "./src/*"
       ]
     },
     "outDir": "./dist/out-tsc",
