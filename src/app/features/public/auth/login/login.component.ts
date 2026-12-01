@@ -25,7 +25,6 @@ export class LoginComponent implements OnInit, OnDestroy {
   isLoading = false;
   isTransitioning = false;
   errorMessage = '';
-  infoMessage = '';
 
 
   formData = {
@@ -132,7 +131,6 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   onSubmit() {
     this.errorMessage = '';
-    this.infoMessage = '';
 
     if (!this.isLoginMode && this.formData.senha !== this.formData.confirmar_senha) {
       this.errorMessage = 'As senhas não coincidem.';
@@ -171,14 +169,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       };
 
       this.authService.registro(novoUsuario).subscribe({
-        next: (res) => {
-          // Com verificação de e-mail ativa na API, a conta só entra depois do link de confirmação.
-          if (res.user?.email_verificado === false) {
-            this.isLoading = false;
-            this.isLoginMode = true;
-            this.infoMessage = 'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme e depois faça o login.';
-            return;
-          }
+        next: () => {
           if (this.authService.isLoggedIn()) {
             this.cartService.syncGuestCartToDatabase();
           }

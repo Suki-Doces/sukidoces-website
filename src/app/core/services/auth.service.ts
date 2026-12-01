@@ -21,7 +21,7 @@ export interface SessionResponse {
   token?: string;
   accessToken?: string;
   refreshToken?: string;
-  user: User & { email_verificado?: boolean };
+  user: User;
 }
 
 const TOKEN_KEY = 'suki_token';
@@ -53,22 +53,10 @@ export class AuthService {
       .pipe(tap((res) => this.startSession(res, res.user.nivel)));
   }
 
-  /**
-   * Cria a conta. Se a API exigir confirmação de e-mail (`email_verificado: false`),
-   * nenhuma sessão é aberta: o cliente precisa clicar no link recebido antes de entrar.
-   */
   registro(userData: any): Observable<SessionResponse> {
-    return this.http.post<SessionResponse>(`${this.API_URL}/registro`, userData).pipe(
-      tap((res) => {
-        if (res.user?.email_verificado !== false) {
-          this.startSession(res, res.user.nivel);
-        }
-      }),
-    );
-  }
-
-  verificarEmail(token: string): Observable<unknown> {
-    return this.http.get(`${this.API_URL}/verificar-email`, { params: { token } });
+    return this.http
+      .post<SessionResponse>(`${this.API_URL}/registro`, userData)
+      .pipe(tap((res) => this.startSession(res, res.user.nivel)));
   }
 
   logout(): void {

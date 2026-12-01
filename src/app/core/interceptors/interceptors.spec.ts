@@ -126,17 +126,18 @@ describe('Integração do site com a API NestJS', () => {
     expect(auth.isAdmin()).toBeFalse();
   });
 
-  it('cadastro com verificação de e-mail pendente não abre sessão', () => {
+  it('cadastro abre sessão automaticamente com os tokens retornados', () => {
     const auth = TestBed.inject(AuthService);
     auth.registro({ nome: 'Ana', email: 'a@b.com', senha: 'senha123', telefone: '11999999999' }).subscribe();
     backend.expectOne(`${API}/usuario/registro`).flush({
       message: 'User created successfully',
       accessToken: 'tk',
       refreshToken: 'rt',
-      user: { id: 3, nome: 'Ana', email: 'a@b.com', nivel: 'cliente', email_verificado: false },
+      user: { id: 3, nome: 'Ana', email: 'a@b.com', nivel: 'cliente' },
     });
-    expect(auth.isLoggedIn()).toBeFalse();
-    expect(localStorage.getItem('suki_token')).toBeNull();
+    expect(auth.isLoggedIn()).toBeTrue();
+    expect(localStorage.getItem('suki_token')).toBe('tk');
+    expect(localStorage.getItem('suki_refresh_token')).toBe('rt');
   });
 
   it('checkout envia Idempotency-Key e reaproveita a chave informada', () => {
