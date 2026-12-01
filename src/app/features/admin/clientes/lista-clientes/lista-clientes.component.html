@@ -1,155 +1,247 @@
-<app-admin-page-header
-  title="Clientes"
-  description="Gerencie os seus Usuários aqui."
-  icon="users" />
+<div class="admin-page">
+  <app-admin-page-header
+    title="Clientes"
+    description="Gerencie os seus Usuários aqui."
+    icon="users" />
 
-<br>
-
-  <section class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-header">
-        <b class="stat-title">Clientes Totais</b>
-        <span class="material-symbols-rounded icon-subtle">group</span>
-      </div>
-      <p class="stat-desc">Registados no sistema</p>
-      <div class="stat-value">{{ totalClientes }}</div>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-header">
-        <b class="stat-title">Novos Clientes</b>
-        <span class="material-symbols-rounded icon-subtle">person_add</span>
-      </div>
-      <p class="stat-desc">Últimos 7 dias</p>
-      <div class="stat-value text-green">{{ novosClientes }}</div>
-    </div>
+  <section class="admin-kpis clientes-kpis" aria-label="Resumo de clientes">
+    <article class="admin-kpi">
+      <span class="admin-kpi-label">Total de clientes</span>
+      <strong class="admin-kpi-value">{{ totalClientes }}</strong>
+      <span class="admin-kpi-note">Clientes cadastrados na loja</span>
+    </article>
+    <article class="admin-kpi">
+      <span class="admin-kpi-label">Novos clientes</span>
+      <strong class="admin-kpi-value admin-kpi-value--success">{{ novosClientes }}</strong>
+      <span class="admin-kpi-note">Nos últimos 7 dias</span>
+    </article>
   </section>
 
-  <section class="primary-container">
-    <div class="table_container">
-      <div class="header-container">
-        <h3>Lista de Clientes</h3>
-        <button class="btn-novo" (click)="abrirModal('adicionar')">
-          <span class="material-symbols-rounded">add</span>
-          Novo Cliente
-        </button>
-      </div>
+  <section class="admin-card">
+    <h2 class="admin-card-title">Clientes cadastrados</h2>
 
-      <table class="primary-table">
-        <thead class="table-head">
+    <div class="admin-toolbar">
+      <label class="admin-search">
+        <app-admin-icon name="search" />
+        <input
+          type="search"
+          placeholder="Pesquisar nome, telefone ou e-mail"
+          aria-label="Pesquisar nome, telefone ou e-mail"
+          [(ngModel)]="busca">
+      </label>
+      <button type="button" class="admin-btn-primary" (click)="abrirModal('adicionar')">
+        Adicionar cliente
+      </button>
+    </div>
+
+    @if (erro) {
+      <div class="admin-alert admin-alert--error" role="alert">{{ erro }}</div>
+    }
+
+    <div class="admin-table-wrap">
+      <table class="admin-table clientes-table">
+        <thead>
           <tr>
-            <th>ID</th>
-            <th>Nome</th>
+            <th>ID / Nome</th>
             <th>Telefone</th>
             <th>E-mail</th>
-            <th>Total Gasto</th>
+            <th>Total gasto</th>
             <th>Pedidos</th>
             <th>Status</th>
-            <th colspan="2" style="text-align: center;">Ações</th>
+            <th>Ações</th>
           </tr>
         </thead>
         <tbody>
-          @for (c of clientes; track c) {
+          @for (c of clientesFiltrados; track c.id_cliente) {
             <tr>
-              <td>#{{ c.id_cliente.toString().padStart(4, '0') }}</td>
-              <td><b>{{ c.nome }}</b></td>
-              <td>{{ c.telefone || '-' }}</td>
-              <td>{{ c.email }}</td>
-              <td>R$ {{ (c.valor_total || 0) | number:'1.2-2' }}</td>
+              <td class="cliente-identidade">
+                <span>#{{ c.id_cliente.toString().padStart(3, '0') }}</span>
+                <strong>{{ c.nome }}</strong>
+              </td>
+              <td>{{ c.telefone || '—' }}</td>
+              <td class="cliente-email">{{ c.email }}</td>
+              <td>{{ (c.valor_total || 0) | currency:'BRL':'symbol':'1.2-2' }}</td>
               <td>{{ c.total_pedidos || 0 }}</td>
               <td>
-                <span class="status-badge" [ngClass]="c.status === 'ativo' ? 'status-ativo' : 'status-inativo'">
+                <span class="admin-badge" [ngClass]="c.status === 'ativo' ? 'admin-badge--success' : 'admin-badge--danger'">
                   {{ c.status === 'ativo' ? 'Ativo' : 'Inativo' }}
                 </span>
               </td>
-              <td style="text-align: right;">
-                <button class="btn-acao btn-edit" (click)="abrirModal('editar', c)" title="Editar">
-                  <img src="assets/images/icons/Editar-Icon.svg" alt="Editar" style="width: 22px; vertical-align: middle;">
-                </button>
-              </td>
-              <td style="text-align: left;">
-                <button class="btn-acao btn-trash" (click)="deletarCliente(c.id_cliente)" title="Deletar">
-                  <img src="assets/images/icons/Trash - Icon.svg" alt="Deletar" style="width: 22px; vertical-align: middle;">
-                </button>
+              <td>
+                <div class="admin-actions">
+                  <button
+                    type="button"
+                    class="admin-icon-btn admin-icon-btn--edit"
+                    (click)="abrirModal('editar', c); $event.stopPropagation()"
+                    title="Editar cliente"
+                    [attr.aria-label]="'Editar cliente ' + c.nome">
+                    <app-admin-icon name="pencil" />
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-icon-btn admin-icon-btn--danger"
+                    (click)="abrirConfirmacaoExclusao(c); $event.stopPropagation()"
+                    title="Excluir cliente"
+                    [attr.aria-label]="'Excluir cliente ' + c.nome">
+                    <app-admin-icon name="trash-2" />
+                  </button>
+                </div>
               </td>
             </tr>
           }
 
-          @if (clientes.length === 0) {
+          @if (!carregando && clientesFiltrados.length === 0) {
             <tr>
-              <td colspan="9" style="text-align: center; padding: 20px; color: #888;">Nenhum cliente registado.</td>
+              <td colspan="7" class="admin-empty">
+                {{ busca.trim() ? 'Nenhum cliente encontrado nesta página.' : 'Nenhum cliente cadastrado.' }}
+              </td>
+            </tr>
+          }
+
+          @if (carregando) {
+            <tr>
+              <td colspan="7" class="admin-empty">Carregando clientes...</td>
             </tr>
           }
         </tbody>
       </table>
-
-      <!-- PAGINAÇÃO -->
-      @if (totalPaginas > 1) {
-        <div class="pagination">
-          <button
-            class="page-btn prev"
-            (click)="mudarPagina(paginaAtual - 1)"
-            [disabled]="paginaAtual === 1">
-            ← Anterior
-          </button>
-          <div class="page-numbers">
-            @for (pagina of obterPaginasArray(); track pagina) {
-              <button
-                class="page-number"
-                [class.active]="pagina === paginaAtual"
-                (click)="mudarPagina(pagina)">
-                {{ pagina }}
-              </button>
-            }
-          </div>
-          <button
-            class="page-btn next"
-            (click)="mudarPagina(paginaAtual + 1)"
-            [disabled]="paginaAtual === totalPaginas">
-            Próxima →
-          </button>
-        </div>
-      }
     </div>
-  </section>
 
-  @if (isModalOpen) {
-    <div class="modal">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>{{ isEditMode ? 'Editar Cliente' : 'Adicionar Novo Cliente' }}</h2>
-          <button class="modal-close" (click)="fecharModal()">✕</button>
-        </div>
-        <form (ngSubmit)="salvarCliente()">
-          <div class="form-group">
-            <label>Nome Completo *</label>
-            <input type="text" class="box" [(ngModel)]="clienteForm.nome" name="nome" required>
-          </div>
-          <div class="form-group">
-            <label>E-mail *</label>
-            <input type="email" class="box" [(ngModel)]="clienteForm.email" name="email" [disabled]="isEditMode" placeholder="Apenas na criação..." required>
-            @if (isEditMode) {
-              <small style="color: #888;">O e-mail não pode ser alterado por segurança.</small>
-            }
-          </div>
-          @if (!isEditMode) {
-            <div class="form-group">
-              <label>Senha *</label>
-              <input type="password" class="box" [(ngModel)]="clienteForm.senha" name="senha" required>
-            </div>
-          }
-          <div class="form-group">
-            <label>Status da Conta</label>
-            <select class="box" [(ngModel)]="clienteForm.status" name="status">
-              <option value="ativo">Ativo</option>
-              <option value="inativo">Inativo</option>
-            </select>
-          </div>
-          <div class="modal-actions">
-            <button type="button" class="btn-cancelar" (click)="fecharModal()">Cancelar</button>
-            <button type="submit" class="btn-salvar">Salvar Cliente</button>
-          </div>
-        </form>
+    <div class="admin-pagination">
+      @if (busca.trim()) {
+        <span class="admin-pagination-info">{{ clientesFiltrados.length }} resultado(s) nesta página</span>
+      } @else {
+        <span class="admin-pagination-info">Mostrando {{ inicioRegistros }} a {{ fimRegistros }} de {{ totalClientes }} clientes</span>
+      }
+
+      <div class="admin-pagination-pages">
+        <button
+          type="button"
+          class="admin-page-btn"
+          aria-label="Página anterior"
+          (click)="mudarPagina(paginaAtual - 1)"
+          [disabled]="paginaAtual === 1 || carregando">‹</button>
+        @for (pagina of obterPaginasArray(); track pagina) {
+          <button
+            type="button"
+            class="admin-page-btn"
+            [class.active]="pagina === paginaAtual"
+            [attr.aria-current]="pagina === paginaAtual ? 'page' : null"
+            (click)="mudarPagina(pagina)"
+            [disabled]="carregando">{{ pagina }}</button>
+        }
+        <button
+          type="button"
+          class="admin-page-btn"
+          aria-label="Próxima página"
+          (click)="mudarPagina(paginaAtual + 1)"
+          [disabled]="paginaAtual === totalPaginas || carregando">›</button>
       </div>
     </div>
-  }
+  </section>
+</div>
+
+@if (isModalOpen) {
+  <div class="admin-modal-backdrop" (click)="fecharModal()">
+    <section
+      class="admin-modal cliente-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cliente-modal-titulo"
+      (click)="$event.stopPropagation()">
+      <header class="admin-modal-header">
+        <h2 class="admin-modal-title" id="cliente-modal-titulo">
+          {{ isEditMode ? 'Editar cliente' : 'Adicionar cliente' }}
+        </h2>
+        <button type="button" class="admin-modal-close" (click)="fecharModal()" aria-label="Fechar">
+          <app-admin-icon name="x" />
+        </button>
+      </header>
+
+      <form class="cliente-form" (ngSubmit)="salvarCliente()">
+        <div class="admin-field">
+          <label class="admin-label" for="cliente-nome">Nome completo *</label>
+          <input id="cliente-nome" type="text" class="admin-input" [(ngModel)]="clienteForm.nome" name="nome" required>
+        </div>
+
+        <div class="admin-field">
+          <label class="admin-label" for="cliente-email">E-mail *</label>
+          <input
+            id="cliente-email"
+            type="email"
+            class="admin-input"
+            [(ngModel)]="clienteForm.email"
+            name="email"
+            [disabled]="isEditMode"
+            [required]="!isEditMode">
+          @if (isEditMode) {
+            <small class="cliente-hint">O e-mail não pode ser alterado.</small>
+          }
+        </div>
+
+        @if (!isEditMode) {
+          <div class="admin-field">
+            <label class="admin-label" for="cliente-senha">Senha *</label>
+            <input id="cliente-senha" type="password" class="admin-input" [(ngModel)]="clienteForm.senha" name="senha" required>
+          </div>
+        }
+
+        <div class="admin-field">
+          <label class="admin-label" for="cliente-status">Status da conta</label>
+          <select id="cliente-status" class="admin-input" [(ngModel)]="clienteForm.status" name="status">
+            <option value="ativo">Ativo</option>
+            <option value="inativo">Inativo</option>
+          </select>
+        </div>
+
+        <footer class="admin-modal-footer">
+          <button type="button" class="admin-btn-secondary" (click)="fecharModal()">Cancelar</button>
+          <button type="submit" class="admin-btn-primary" [disabled]="salvando">
+            {{ salvando ? 'Salvando...' : 'Salvar cliente' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (clienteParaExcluir) {
+  <div class="admin-modal-backdrop" (click)="cancelarExclusao()">
+    <section
+      class="admin-modal cliente-exclusao-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cliente-exclusao-titulo"
+      (click)="$event.stopPropagation()">
+      <header class="admin-modal-header">
+        <h2 class="admin-modal-title" id="cliente-exclusao-titulo">Excluir cliente?</h2>
+        <button
+          type="button"
+          class="admin-modal-close"
+          (click)="cancelarExclusao()"
+          [disabled]="excluindo"
+          aria-label="Fechar">
+          <app-admin-icon name="x" />
+        </button>
+      </header>
+
+      <p class="cliente-exclusao-text">
+        Tem certeza de que deseja excluir <strong>{{ clienteParaExcluir.nome }}</strong>?
+        Esta ação não pode ser desfeita.
+      </p>
+
+      @if (erroExclusao) {
+        <div class="admin-alert admin-alert--error" role="alert">{{ erroExclusao }}</div>
+      }
+
+      <footer class="admin-modal-footer">
+        <button type="button" class="admin-btn-secondary" (click)="cancelarExclusao()" [disabled]="excluindo">
+          Cancelar
+        </button>
+        <button type="button" class="admin-btn-danger" (click)="confirmarExclusao()" [disabled]="excluindo">
+          {{ excluindo ? 'Excluindo...' : 'Excluir cliente' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}
