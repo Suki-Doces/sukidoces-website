@@ -6,22 +6,34 @@
 
   <section class="admin-card">
     <div class="admin-toolbar">
-      <span class="admin-badge" [ngClass]="naoLidasTotal > 0 ? 'admin-badge--pending' : 'admin-badge--success'">{{ textoNaoLidas }}</span>
+      <span class="admin-badge" [ngClass]="naoLidasTotal > 0 ? 'admin-badge--pending' : 'admin-badge--success'">
+        {{ textoNaoLidas }}
+      </span>
 
-      @if (notificacoes.length > 0) {
+      @if (notificacoes.length > 0 && naoLidasTotal > 0) {
         <button type="button" class="admin-btn-secondary" (click)="marcarTodasComoLidas()">
           Marcar todas como lidas
         </button>
       }
     </div>
 
-    @if (notificacoes.length === 0) {
+    @if (erroCarregamento) {
+      <div class="admin-alert admin-alert--error" role="alert">
+        {{ erroCarregamento }}
+      </div>
+    } @else if (carregando) {
+      <p class="notif-empty">Carregando notificações...</p>
+    } @else if (notificacoes.length === 0) {
       <p class="notif-empty">Você não tem novas notificações no momento.</p>
     }
 
     <ul class="notif-list">
       @for (notificacao of notificacoes; track notificacao.id) {
-        <li class="notif" [class.notif--unread]="!notificacao.lida">
+        <li
+          class="notif"
+          [class.notif--unread]="!notificacao.lida"
+          (click)="marcarComoLida(notificacao)"
+        >
           <span class="notif-icon" aria-hidden="true">
             <app-admin-icon [name]="notificacao.icone" />
           </span>
@@ -37,7 +49,12 @@
             <span class="notif-time" [title]="notificacao.tempo">{{ tempoRelativo(notificacao.dataCriacao) }}</span>
           </div>
 
-          <button type="button" class="notif-close" aria-label="Remover notificação" (click)="fecharNotificacao(notificacao.id)">
+          <button
+            type="button"
+            class="notif-close"
+            aria-label="Remover notificação"
+            (click)="$event.stopPropagation(); fecharNotificacao(notificacao.id)"
+          >
             <app-admin-icon name="x" />
           </button>
         </li>
@@ -45,14 +62,33 @@
     </ul>
 
     <div class="admin-pagination">
-      <span class="admin-pagination-info">Mostrando {{ inicioRegistros }} a {{ fimRegistros }} de {{ totalNotificacoes }} notificações</span>
+      <span class="admin-pagination-info">
+        Mostrando {{ inicioRegistros }} a {{ fimRegistros }} de {{ totalNotificacoes }} notificações
+      </span>
       <div class="admin-pagination-pages">
-        <button type="button" class="admin-page-btn" aria-label="Página anterior" (click)="mudarPagina(paginaAtual - 1)" [disabled]="paginaAtual === 1">‹</button>
+        <button
+          type="button"
+          class="admin-page-btn"
+          aria-label="Página anterior"
+          (click)="mudarPagina(paginaAtual - 1)"
+          [disabled]="paginaAtual === 1"
+        >‹</button>
         @for (pagina of obterPaginasArray(); track pagina) {
-          <button type="button" class="admin-page-btn" [class.active]="pagina === paginaAtual"
-                  [attr.aria-current]="pagina === paginaAtual ? 'page' : null" (click)="mudarPagina(pagina)">{{ pagina }}</button>
+          <button
+            type="button"
+            class="admin-page-btn"
+            [class.active]="pagina === paginaAtual"
+            [attr.aria-current]="pagina === paginaAtual ? 'page' : null"
+            (click)="mudarPagina(pagina)"
+          >{{ pagina }}</button>
         }
-        <button type="button" class="admin-page-btn" aria-label="Próxima página" (click)="mudarPagina(paginaAtual + 1)" [disabled]="paginaAtual === totalPaginas">›</button>
+        <button
+          type="button"
+          class="admin-page-btn"
+          aria-label="Próxima página"
+          (click)="mudarPagina(paginaAtual + 1)"
+          [disabled]="paginaAtual === totalPaginas"
+        >›</button>
       </div>
     </div>
   </section>

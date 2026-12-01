@@ -5,7 +5,6 @@ import { environment } from 'src/environments/environment';
 import { AdminPageHeaderComponent } from 'src/app/shared/components/admin-page-header/admin-page-header.component';
 import { AdminIconComponent, AdminIconName } from 'src/app/shared/components/admin-icon/admin-icon.component';
 
-// Define o formato esperado para exibir a notificação no front
 interface Notificacao {
   id: number;
   mensagem: string;
@@ -16,49 +15,57 @@ interface Notificacao {
   dataCriacao: string;
 }
 
-// Define o formato da resposta que vem da API (com paginação)
 interface PaginacaoResponse {
-  notifications: any[];
+  notifications?: any[];
   unreadCount?: number;
-  pagination: {
+  pagination?: {
     total: number;
     page: number;
     limit: number;
     totalPages: number;
   };
+  data?: {
+    notifications?: any[];
+    unreadCount?: number;
+    pagination?: {
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+    };
+  };
 }
 
 @Component({
-    selector: 'app-lista-notificacoes',
-    imports: [CommonModule, AdminIconComponent, AdminPageHeaderComponent],
-    templateUrl: './lista-notificacoes.component.html',
-    styleUrls: ['./lista-notificacoes.component.css', '../../../../shared/styles/admin-page.css']
+  selector: 'app-lista-notificacoes',
+  imports: [CommonModule, AdminIconComponent, AdminPageHeaderComponent],
+  templateUrl: './lista-notificacoes.component.html',
+  styleUrls: ['./lista-notificacoes.component.css', '../../../../shared/styles/admin-page.css']
 })
 export class ListaNotificacoesComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
-  
-  // Estado inicial das notificações
+
   notificacoes: Notificacao[] = [];
   paginaAtual = 1;
   limite = 4;
   totalPaginas = 1;
   totalNotificacoes = 0;
   naoLidas: number | null = null;
+  carregando = true;
+  erroCarregamento = '';
 
   private apiUrl = `${environment.apiUrl}/admin/notificacoes`;
 
-  /** Polling: a página se atualiza sozinha com novos pedidos, mensagens e mudanças de status. */
   private readonly INTERVALO_ATUALIZACAO_MS = 15000;
   private timerAtualizacao: ReturnType<typeof setInterval> | null = null;
   private readonly aoVoltarParaAba = () => {
-    if (document.visibilityState === 'visible') this.carregarNotificacoes();
+    if (document.visibilityState === 'visible') this.carregarNotificacoes(false);
   };
 
   ngOnInit() {
-    this.carregarNotificacoes();
+    this.carregarNotificacoes(true);
     this.timerAtualizacao = setInterval(() => {
-      // Não consulta a API enquanto a aba está em segundo plano.
-      if (document.visibilityState === 'visible') this.carregarNotificacoes();
+      if (document.visibilityState === 'visible') this.carregarNotificacoes(false);
     }, this.INTERVALO_ATUALIZACAO_MS);
     document.addEventListener('visibilitychange', this.aoVoltarParaAba);
   }
@@ -68,82 +75,82 @@ export class ListaNotificacoesComponent implements OnInit, OnDestroy {
     document.removeEventListener('visibilitychange', this.aoVoltarParaAba);
   }
 
-  // Busca dados da API e transforma o formato do banco (n) para o formato do componente
-  carregarNotificacoes() {
-    this.http.get<PaginacaoResponse>(`${this.apiUrl}?page=${this.paginaAtual}&limit=${this.limite}`).subscribe({
-      next: (dados) => {
-        // Mapeia os dados brutos da API para a interface Notificacao
-        this.notificacoes = dados.notifications.map((n: any) => {
-          return {
-            id: n.id_notificacao,
-            mensagem: n.mensagem,
-            tempo: new Date(n.data_criacao).toLocaleDateString('pt-BR'),
-            icone: this.getIconePorTipo(n.tipo, n.mensagem), // Passa tipo e mensagem para decidir o ícone
-            lida: n.lido,
-            titulo: n.titulo || this.getTitulo(n.tipo, n.mensagem),
-            dataCriacao: n.data_criacao
-          };
-        });
-        
-        // Atualiza controle de paginação
-        this.totalNotificacoes = dados.pagination.total;
-        this.totalPaginas = Math.max(1, dados.pagination.totalPages);
-        this.naoLidas = dados.unreadCount ?? null;
-      },
-      error: (erro) => {
-        console.error('Erro ao carregar notificações:', erro);
-      }
-    });
+  carregarNotificacoes(exibirLoading = false) {
+    if (exibirLoading) this.carregando = true;
+    this.erroCarregamento = '';
+
+    this.http
+      .get<PaginacaoResponse>(`${this.apiUrl}?page=${this.paginaAtual}&limit=${this.limite}`)
+      .subscribe({
+        next: (resposta) => {
+          const payload = resposta?.notifications ? resposta : resposta?.data;
+          const listaBruta = Array.isArray(payload?.notifications) ? payload.notifications : [];
+
+          this.notificacoes = listaBruta.map((n: any) => ({
+            id: n.id_notificacao ?? n.id,
+            mensagem: n.mensagem ?? n.message ?? '',
+            tempo: n.data_criacao ? new Date(n.data_criacao).toLocaleDateString('pt-BR') : '',
+            icone: this.getIconePorTipo(n.tipo ?? n.type ?? '', n.mensagem ?? n.message ?? ''),
+            lida: Boolean(n.lido ?? n.isRead),
+            titulo: n.titulo || n.title || this.getTitulo(n.tipo ?? n.type ?? '', n.mensagem ?? n.message ?? ''),
+            dataCriacao: n.data_criacao ?? n.createdAt ?? ''
+          }));
+
+          this.totalNotificacoes = payload?.pagination?.total ?? this.notificacoes.length;
+          this.totalPaginas = Math.max(1, payload?.pagination?.totalPages ?? 1);
+          this.naoLidas = payload?.unreadCount ?? null;
+          this.carregando = false;
+        },
+        error: (erro) => {
+          console.error('Erro ao carregar notificações:', erro);
+          this.erroCarregamento =
+            erro?.error?.mensagem ||
+            erro?.error?.message ||
+            'Não foi possível carregar as notificações no momento.';
+          this.carregando = false;
+        }
+      });
   }
 
-  // Navegação entre páginas
   mudarPagina(novaPagina: number) {
     if (novaPagina > 0 && novaPagina <= this.totalPaginas) {
       this.paginaAtual = novaPagina;
-      this.carregarNotificacoes();
+      this.carregarNotificacoes(true);
     }
   }
 
-  // Cria um array de números para o loop de paginação no HTML (ex: [1, 2, 3])
   obterPaginasArray(): number[] {
     return Array.from({ length: this.totalPaginas }, (_, i) => i + 1);
   }
 
-  // Lógica de prioridade para os ícones
-  // O código lê de cima para baixo: a regra mais específica deve vir primeiro
   getIconePorTipo(tipo: string, mensagem: string): AdminIconName {
     const msg = (mensagem || '').toLowerCase();
 
-    // Tipos enviados pelo backend têm prioridade sobre as palavras da mensagem
     if (tipo === 'contato') return 'mail';
     if (tipo === 'cancelamento') return 'package-x';
     if (tipo === 'usuario') return 'users';
     if (tipo === 'pedido') return 'package-check';
-    if (tipo === 'venda' && msg.includes('pago')) return 'credit-card';
+    if (tipo === 'venda' && (msg.includes('pago') || msg.includes('paid'))) return 'credit-card';
+    if (tipo === 'venda') return 'shopping-bag';
 
-    // 1. Cancelamento tem prioridade máxima
-    if (msg.includes('cancelado')) {
-      return 'package-x';
-    }
-
-    // 2. Mudança de status (refresh)
-    if (msg.includes('enviado') || msg.includes('entregue') || msg.includes('status') || msg.includes('atualizado')) {
+    if (msg.includes('cancelado') || msg.includes('cancelled')) return 'package-x';
+    if (
+      msg.includes('enviado') ||
+      msg.includes('entregue') ||
+      msg.includes('status') ||
+      msg.includes('atualizado') ||
+      msg.includes('updated')
+    ) {
       return 'package-check';
     }
-
-    // 3. Novo pedido (pendente) - apenas se for pedido E não for pago
-    if (msg.includes('pedido') && !msg.includes('pago')) {
+    if ((msg.includes('pedido') || msg.includes('order')) && !msg.includes('pago') && !msg.includes('paid')) {
       return 'shopping-bag';
     }
+    if (msg.includes('estoque') || msg.includes('stock')) return 'boxes';
 
-    if (msg.includes('estoque')) {
-      return 'boxes';
-    }
-
-    // 4. Regras padrão para outros tipos caso não caia nas regras acima
-    switch(tipo) {
+    switch (tipo) {
       case 'usuario': return 'users';
-      case 'venda':   return 'credit-card';
+      case 'venda': return 'credit-card';
       case 'carrinho': return 'boxes';
       default: return 'mail';
     }
@@ -152,12 +159,21 @@ export class ListaNotificacoesComponent implements OnInit, OnDestroy {
   getTitulo(tipo: string, mensagem: string): string {
     const msg = (mensagem || '').toLowerCase();
     if (tipo === 'contato') return 'Nova mensagem de contato';
-    if (msg.includes('cancelado')) return 'Pedido cancelado';
-    if (msg.includes('entregue')) return 'Pedido entregue';
-    if (msg.includes('enviado') || msg.includes('status') || msg.includes('atualizado')) return 'Status do pedido atualizado';
-    if (msg.includes('pedido') && !msg.includes('pago')) return 'Novo pedido recebido';
-    if (msg.includes('estoque')) return 'Atenção ao estoque';
-    switch(tipo) {
+    if (msg.includes('cancelado') || msg.includes('cancelled')) return 'Pedido cancelado';
+    if (msg.includes('entregue') || msg.includes('delivered')) return 'Pedido entregue';
+    if (
+      msg.includes('enviado') ||
+      msg.includes('status') ||
+      msg.includes('atualizado') ||
+      msg.includes('updated')
+    ) {
+      return 'Status do pedido atualizado';
+    }
+    if ((msg.includes('pedido') || msg.includes('order')) && !msg.includes('pago') && !msg.includes('paid')) {
+      return 'Novo pedido recebido';
+    }
+    if (msg.includes('estoque') || msg.includes('stock')) return 'Atenção ao estoque';
+    switch (tipo) {
       case 'usuario': return 'Novo cliente';
       case 'venda': return 'Nova venda';
       case 'carrinho': return 'Atividade no carrinho';
@@ -195,18 +211,30 @@ export class ListaNotificacoesComponent implements OnInit, OnDestroy {
     return Math.min(this.paginaAtual * this.limite, this.totalNotificacoes);
   }
 
-  // Requisição para marcar todas as mensagens como lidas
+  marcarComoLida(notificacao: Notificacao) {
+    if (notificacao.lida) return;
+
+    this.http.put(`${this.apiUrl}/${notificacao.id}/read`, {}).subscribe({
+      next: () => {
+        notificacao.lida = true;
+        if (this.naoLidas !== null) {
+          this.naoLidas = Math.max(0, this.naoLidas - 1);
+        }
+      },
+      error: (err) => console.error('Erro ao marcar notificação como lida:', err)
+    });
+  }
+
   marcarTodasComoLidas() {
     this.http.put(`${this.apiUrl}/read-all`, {}).subscribe({
       next: () => {
-        this.notificacoes.forEach(n => n.lida = true);
+        this.notificacoes.forEach(n => (n.lida = true));
         this.naoLidas = 0;
       },
       error: (err) => console.error('Erro ao marcar como lidas na API', err)
     });
   }
 
-  // Deleta uma notificação específica
   fecharNotificacao(id: number) {
     this.http.delete(`${this.apiUrl}/${id}`).subscribe({
       next: () => {
@@ -220,7 +248,7 @@ export class ListaNotificacoesComponent implements OnInit, OnDestroy {
         if (this.paginaAtual > this.totalPaginas) {
           this.paginaAtual = this.totalPaginas;
         }
-        this.carregarNotificacoes();
+        this.carregarNotificacoes(false);
       },
       error: (err) => console.error('Erro ao deletar notificação na API', err)
     });
