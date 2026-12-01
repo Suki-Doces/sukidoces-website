@@ -1,15 +1,16 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
 import { AdminPageHeaderComponent } from 'src/app/shared/components/admin-page-header/admin-page-header.component';
+import { AdminIconComponent } from 'src/app/shared/components/admin-icon/admin-icon.component';
 
 @Component({
     selector: 'app-lista-contatos',
-    imports: [CommonModule, FormsModule, AdminPageHeaderComponent],
+    imports: [CommonModule, FormsModule, AdminIconComponent, AdminPageHeaderComponent],
     templateUrl: './lista-contatos.component.html',
-    styleUrls: ['./lista-contatos.component.css']
+    styleUrls: ['./lista-contatos.component.css', '../../../../shared/styles/admin-page.css']
 })
 export class ListaContatosComponent implements OnInit {
   contatos: any[] = [];
@@ -19,6 +20,10 @@ export class ListaContatosComponent implements OnInit {
   contatoSelecionado: any = null;
   respostaTexto: string = '';
   activeTab: 'inbox' | 'awaiting' | 'answered' = 'inbox';
+  busca = '';
+  paginaAtual = 1;
+  itensPorPagina = 10;
+  menuAbertoId: number | null = null;
 
   private http = inject(HttpClient);
 
@@ -62,9 +67,73 @@ export class ListaContatosComponent implements OnInit {
   }
 
   get filteredContatos(): any[] {
-    if (this.activeTab === 'inbox') return this.contatos;
-    if (this.activeTab === 'awaiting') return this.contatos.filter(c => !c.respondido);
-    return this.contatos.filter(c => c.respondido);
+    let lista = this.contatos;
+    if (this.activeTab === 'awaiting') lista = lista.filter(c => !c.respondido);
+    else if (this.activeTab === 'answered') lista = lista.filter(c => c.respondido);
+
+    const termo = this.busca.trim().toLowerCase();
+    if (!termo) return lista;
+    return lista.filter(c =>
+      [c.nome, c.email, c.assunto].some(campo => (campo ?? '').toString().toLowerCase().includes(termo))
+    );
+  }
+
+  selecionarAba(aba: 'inbox' | 'awaiting' | 'answered') {
+    this.activeTab = aba;
+    this.paginaAtual = 1;
+  }
+
+  aoBuscar() {
+    this.paginaAtual = 1;
+  }
+
+  iniciais(nome?: string): string {
+    const partes = (nome || '').trim().split(/\s+/).filter(Boolean);
+    if (partes.length === 0) return '?';
+    return (partes.length > 1 ? partes[0][0] + partes[1][0] : partes[0].slice(0, 2)).toUpperCase();
+  }
+
+  get totalPaginas(): number {
+    return Math.max(1, Math.ceil(this.filteredContatos.length / this.itensPorPagina));
+  }
+
+  get paginas(): number[] {
+    return Array.from({ length: this.totalPaginas }, (_, i) => i + 1);
+  }
+
+  get contatosPaginados(): any[] {
+    const inicio = (this.paginaAtual - 1) * this.itensPorPagina;
+    return this.filteredContatos.slice(inicio, inicio + this.itensPorPagina);
+  }
+
+  get inicioRegistros(): number {
+    return this.filteredContatos.length === 0 ? 0 : (this.paginaAtual - 1) * this.itensPorPagina + 1;
+  }
+
+  get fimRegistros(): number {
+    return Math.min(this.paginaAtual * this.itensPorPagina, this.filteredContatos.length);
+  }
+
+  mudarPagina(pagina: number) {
+    if (pagina >= 1 && pagina <= this.totalPaginas) {
+      this.paginaAtual = pagina;
+    }
+  }
+
+  private ajustarPagina() {
+    if (this.paginaAtual > this.totalPaginas) {
+      this.paginaAtual = this.totalPaginas;
+    }
+  }
+
+  alternarMenu(contato: any) {
+    this.menuAbertoId = this.menuAbertoId === contato.id_contato ? null : contato.id_contato;
+  }
+
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  fecharMenu() {
+    this.menuAbertoId = null;
   }
 
   getSubjectClass(assunto: string): string {
@@ -98,6 +167,7 @@ export class ListaContatosComponent implements OnInit {
     this.http.put(`${environment.apiUrl}/admin/contatos/${contato.id_contato}/mark-read`, {}).subscribe({
       next: () => {
         contato.respondido = true;
+        this.ajustarPagina();
       },
       error: (err) => {
         console.error('Erro ao marcar contato:', err);
@@ -112,6 +182,7 @@ export class ListaContatosComponent implements OnInit {
     this.http.delete(`${environment.apiUrl}/admin/contatos/${contato.id_contato}`).subscribe({
       next: () => {
         this.contatos = this.contatos.filter(c => c.id_contato !== contato.id_contato);
+        this.ajustarPagina();
         if (this.contatoSelecionado && this.contatoSelecionado.id_contato === contato.id_contato) this.fecharModal();
       },
       error: (err) => {

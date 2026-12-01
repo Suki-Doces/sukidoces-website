@@ -1,122 +1,139 @@
-<app-admin-page-header
-  title="Mensagens de Contato"
-  description="Gerencie as mensagens e feedbacks enviados pelos clientes da loja."
-  icon="mail" />
+<div class="admin-page">
+  <app-admin-page-header
+    title="Mensagens de Contato"
+    description="Gerencie as mensagens e feedbacks enviados pelos clientes da loja."
+    icon="mail" />
 
-<div class="admin-dashboard-wrapper">
-  @if (carregando) {
-    <div class="loading-state"><p>Carregando mensagens...</p></div>
-  }
-  @if (erro) {
-    <div class="error-state"><p>{{ erro }}</p></div>
-  }
+  <section class="admin-card">
+    @if (carregando) {
+      <p class="ct-state">Carregando mensagens...</p>
+    }
+    @if (erro) {
+      <div class="admin-alert admin-alert--error" role="alert">{{ erro }}</div>
+    }
 
-  @if (!carregando && !erro) {
-    <div>
-      <!-- Abas -->
-      <div class="inbox-tabs">
-        <button class="inbox-tab" [class.active]="activeTab === 'inbox'" (click)="activeTab = 'inbox'">
-          Todas <span class="tab-count">{{ inboxCount }}</span>
-        </button>
-        <button class="inbox-tab" [class.active]="activeTab === 'awaiting'" (click)="activeTab = 'awaiting'">
-          Pendentes <span class="tab-count">{{ awaitingCount }}</span>
-        </button>
-        <button class="inbox-tab" [class.active]="activeTab === 'answered'" (click)="activeTab = 'answered'">
-          Respondidas <span class="tab-count">{{ answeredCount }}</span>
-        </button>
+    @if (!carregando && !erro) {
+      <div class="ct-tabs" role="tablist" aria-label="Filtrar mensagens">
+        <button type="button" role="tab" class="ct-tab" [class.active]="activeTab === 'inbox'" [attr.aria-selected]="activeTab === 'inbox'" (click)="selecionarAba('inbox')">Todas ({{ inboxCount }})</button>
+        <button type="button" role="tab" class="ct-tab" [class.active]="activeTab === 'awaiting'" [attr.aria-selected]="activeTab === 'awaiting'" (click)="selecionarAba('awaiting')">Pendentes ({{ awaitingCount }})</button>
+        <button type="button" role="tab" class="ct-tab" [class.active]="activeTab === 'answered'" [attr.aria-selected]="activeTab === 'answered'" (click)="selecionarAba('answered')">Respondidas ({{ answeredCount }})</button>
       </div>
-      <!-- Cabeçalho das colunas -->
-      @if (filteredContatos.length > 0) {
-        <div class="cl-header">
-          <span></span>
-          <span>Cliente</span>
-          <span>Assunto</span>
-          <span>Data</span>
-        </div>
-      }
-      <!-- Linhas -->
-      @for (contato of filteredContatos; track contato) {
-        <div
-          class="contact-row"
-          [class.unread]="!contato.respondido"
-          (click)="abrirModal(contato)"
-          >
-          <!-- Avatar -->
-          <div class="cr-avatar">{{ contato.nome?.charAt(0)?.toUpperCase() }}</div>
-          <!-- Nome + e-mail -->
-          <div class="cr-name-col">
-            <span class="cr-name">{{ contato.nome }}</span>
-            <span class="cr-email">{{ contato.email }}</span>
-          </div>
-          <!-- Badge de assunto -->
-          <div class="cr-subject-col">
-            <span class="subj-badge" [ngClass]="getSubjectClass(contato.assunto)">{{ contato.assunto | titlecase }}</span>
-          </div>
-          <!-- Data -->
-          <div class="cr-date">{{ contato.data_criacao | date:'dd/MM/yyyy HH:mm' }}</div>
-          <!-- Menu de ações (para propagação do clique) -->
-          <div class="cr-menu-wrap" (click)="$event.stopPropagation()">
-            <button class="cr-menu-btn" [attr.aria-label]="'Ações de ' + contato.nome">•••</button>
-            <div class="cr-dropdown">
-              @if (!contato.respondido) {
-                <button
-                  class="cr-dd-item"
-                  (click)="markAsRead(contato)"
-                  >
-                  <i class="ti ti-check" aria-hidden="true"></i> Marcar como lida
-                </button>
-              }
-              <button class="cr-dd-item danger" (click)="deletarContato(contato)">
-                <i class="ti ti-trash" aria-hidden="true"></i> Excluir
+
+      <div class="admin-toolbar">
+        <label class="admin-search">
+          <app-admin-icon name="search" />
+          <input
+            type="search"
+            placeholder="Pesquisar nome, e-mail ou assunto"
+            aria-label="Pesquisar nome, e-mail ou assunto"
+            [(ngModel)]="busca"
+            (ngModelChange)="aoBuscar()">
+        </label>
+      </div>
+
+      <div class="ct-list">
+        @for (contato of contatosPaginados; track contato) {
+          <div class="ct-row" (click)="abrirModal(contato)">
+            <div class="ct-avatar" aria-hidden="true">{{ iniciais(contato.nome) }}</div>
+
+            <div class="ct-sender">
+              <span class="ct-name">{{ contato.nome }}</span>
+              <span class="ct-email">{{ contato.email }}</span>
+            </div>
+
+            <div class="ct-subject-col">
+              <span class="ct-subject">{{ contato.assunto }}</span>
+              <span class="ct-date" [title]="contato.data_criacao | date:'dd/MM/yyyy HH:mm'">{{ contato.data_criacao | date:'dd/MM/yyyy' }}</span>
+            </div>
+
+            <span class="admin-badge ct-status" [ngClass]="contato.respondido ? 'admin-badge--success' : 'admin-badge--pending'">
+              {{ contato.respondido ? 'Respondida' : 'Pendente' }}
+            </span>
+
+            <button type="button" class="admin-btn-secondary ct-open" (click)="abrirModal(contato); $event.stopPropagation()">Ver / Responder</button>
+
+            <div class="ct-menu-wrap" (click)="$event.stopPropagation()">
+              <button type="button" class="ct-menu-btn" [attr.aria-label]="'Ações de ' + contato.nome"
+                      aria-haspopup="menu" [attr.aria-expanded]="menuAbertoId === contato.id_contato"
+                      (click)="alternarMenu(contato)">
+                <app-admin-icon name="ellipsis-vertical" />
               </button>
+              @if (menuAbertoId === contato.id_contato) {
+                <div class="ct-menu" role="menu">
+                  @if (!contato.respondido) {
+                    <button type="button" role="menuitem" class="ct-menu-item" (click)="markAsRead(contato); fecharMenu()">
+                      <app-admin-icon name="check" /> Marcar como lida
+                    </button>
+                  }
+                  <button type="button" role="menuitem" class="ct-menu-item ct-menu-item--danger" (click)="deletarContato(contato); fecharMenu()">
+                    <app-admin-icon name="trash-2" /> Excluir
+                  </button>
+                </div>
+              }
             </div>
           </div>
+        }
+
+        @if (filteredContatos.length === 0) {
+          <p class="ct-state">Nenhuma mensagem encontrada.</p>
+        }
+      </div>
+
+      <div class="admin-pagination">
+        <span class="admin-pagination-info">Mostrando {{ inicioRegistros }} a {{ fimRegistros }} de {{ filteredContatos.length }} mensagens</span>
+        <div class="admin-pagination-pages">
+          <button type="button" class="admin-page-btn" aria-label="Página anterior" (click)="mudarPagina(paginaAtual - 1)" [disabled]="paginaAtual === 1">‹</button>
+          @for (pagina of paginas; track pagina) {
+            <button type="button" class="admin-page-btn" [class.active]="pagina === paginaAtual"
+                    [attr.aria-current]="pagina === paginaAtual ? 'page' : null" (click)="mudarPagina(pagina)">{{ pagina }}</button>
+          }
+          <button type="button" class="admin-page-btn" aria-label="Próxima página" (click)="mudarPagina(paginaAtual + 1)" [disabled]="paginaAtual === totalPaginas">›</button>
         </div>
-      }
-      @if (filteredContatos.length === 0) {
-        <div class="empty-state">
-          <p>Nenhuma mensagem encontrada.</p>
-        </div>
-      }
-    </div>
-  }
+      </div>
+    }
+  </section>
 </div>
 
-<!-- Modal (sem alterações) -->
 @if (contatoSelecionado) {
-  <div class="modal-overlay">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2>Mensagem de {{ contatoSelecionado.nome }}</h2>
-        <button class="close-btn" (click)="fecharModal()">×</button>
+  <div class="admin-modal-backdrop" (click)="fecharModal()">
+    <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="contato-modal-titulo" (click)="$event.stopPropagation()">
+      <div class="admin-modal-header">
+        <h2 class="admin-modal-title" id="contato-modal-titulo">Mensagem de {{ contatoSelecionado.nome }}</h2>
+        <button type="button" class="admin-modal-close" aria-label="Fechar" (click)="fecharModal()">
+          <app-admin-icon name="x" />
+        </button>
       </div>
-      <div class="modal-body">
-        <div class="info-group">
-          <label>Assunto:</label>
-          <p class="highlight-text">{{ contatoSelecionado.assunto }}</p>
+
+      <div class="ct-modal-body">
+        <div class="admin-field">
+          <span class="admin-label">Assunto:</span>
+          <span class="ct-modal-text ct-subject">{{ contatoSelecionado.assunto }}</span>
         </div>
-        <div class="info-group">
-          <label>Mensagem do Cliente:</label>
-          <div class="message-box client-msg">{{ contatoSelecionado.mensagem }}</div>
+
+        <div class="admin-field">
+          <span class="admin-label">Mensagem do Cliente:</span>
+          <div class="ct-message-box">{{ contatoSelecionado.mensagem }}</div>
         </div>
-        <hr class="dashed-divider">
+
         @if (contatoSelecionado.respondido) {
-          <div class="info-group">
-            <label>Sua Resposta (Enviada em {{ contatoSelecionado.data_resposta | date:'dd/MM/yyyy' }}):</label>
-            <div class="message-box admin-msg">{{ contatoSelecionado.resposta }}</div>
+          <div class="admin-field">
+            <span class="admin-label">Sua Resposta (Enviada em {{ contatoSelecionado.data_resposta | date:'dd/MM/yyyy' }}):</span>
+            <div class="ct-message-box ct-message-box--admin">{{ contatoSelecionado.resposta }}</div>
           </div>
         }
+
         @if (!contatoSelecionado.respondido) {
-          <div class="info-group">
-            <label>Escrever Resposta:</label>
-            <textarea [(ngModel)]="respostaTexto" rows="5" class="form-input" placeholder="Digite sua resposta aqui..."></textarea>
+          <div class="admin-field">
+            <label class="admin-label" for="contato-resposta">Escrever Resposta:</label>
+            <textarea id="contato-resposta" [(ngModel)]="respostaTexto" rows="5" class="admin-input admin-textarea" placeholder="Digite sua resposta aqui..."></textarea>
           </div>
         }
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" (click)="fecharModal()">Fechar</button>
+
+      <div class="admin-modal-footer">
+        <button type="button" class="admin-btn-secondary" (click)="fecharModal()">Fechar</button>
         @if (!contatoSelecionado.respondido) {
-          <button class="btn btn-primary" (click)="enviarResposta()" [disabled]="!respostaTexto.trim()">
+          <button type="button" class="admin-btn-primary" (click)="enviarResposta()" [disabled]="!respostaTexto.trim()">
             Enviar Resposta
           </button>
         }
