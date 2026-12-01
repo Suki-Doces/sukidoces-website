@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { environment } from 'src/environments/environment';
@@ -34,7 +34,7 @@ interface PaginacaoResponse {
     templateUrl: './lista-notificacoes.component.html',
     styleUrls: ['./lista-notificacoes.component.css', '../../../../shared/styles/admin-page.css']
 })
-export class ListaNotificacoesComponent implements OnInit {
+export class ListaNotificacoesComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   
   // Estado inicial das notificações
@@ -47,8 +47,25 @@ export class ListaNotificacoesComponent implements OnInit {
 
   private apiUrl = `${environment.apiUrl}/admin/notificacoes`;
 
+  /** Polling: a página se atualiza sozinha com novos pedidos, mensagens e mudanças de status. */
+  private readonly INTERVALO_ATUALIZACAO_MS = 15000;
+  private timerAtualizacao: ReturnType<typeof setInterval> | null = null;
+  private readonly aoVoltarParaAba = () => {
+    if (document.visibilityState === 'visible') this.carregarNotificacoes();
+  };
+
   ngOnInit() {
     this.carregarNotificacoes();
+    this.timerAtualizacao = setInterval(() => {
+      // Não consulta a API enquanto a aba está em segundo plano.
+      if (document.visibilityState === 'visible') this.carregarNotificacoes();
+    }, this.INTERVALO_ATUALIZACAO_MS);
+    document.addEventListener('visibilitychange', this.aoVoltarParaAba);
+  }
+
+  ngOnDestroy() {
+    if (this.timerAtualizacao) clearInterval(this.timerAtualizacao);
+    document.removeEventListener('visibilitychange', this.aoVoltarParaAba);
   }
 
   // Busca dados da API e transforma o formato do banco (n) para o formato do componente
@@ -63,7 +80,7 @@ export class ListaNotificacoesComponent implements OnInit {
             tempo: new Date(n.data_criacao).toLocaleDateString('pt-BR'),
             icone: this.getIconePorTipo(n.tipo, n.mensagem), // Passa tipo e mensagem para decidir o ícone
             lida: n.lido,
-            titulo: this.getTitulo(n.tipo, n.mensagem),
+            titulo: n.titulo || this.getTitulo(n.tipo, n.mensagem),
             dataCriacao: n.data_criacao
           };
         });
@@ -95,7 +112,14 @@ export class ListaNotificacoesComponent implements OnInit {
   // Lógica de prioridade para os ícones
   // O código lê de cima para baixo: a regra mais específica deve vir primeiro
   getIconePorTipo(tipo: string, mensagem: string): AdminIconName {
-    const msg = mensagem.toLowerCase();
+    const msg = (mensagem || '').toLowerCase();
+
+    // Tipos enviados pelo backend têm prioridade sobre as palavras da mensagem
+    if (tipo === 'contato') return 'mail';
+    if (tipo === 'cancelamento') return 'package-x';
+    if (tipo === 'usuario') return 'users';
+    if (tipo === 'pedido') return 'package-check';
+    if (tipo === 'venda' && msg.includes('pago')) return 'credit-card';
 
     // 1. Cancelamento tem prioridade máxima
     if (msg.includes('cancelado')) {
@@ -126,7 +150,8 @@ export class ListaNotificacoesComponent implements OnInit {
   }
 
   getTitulo(tipo: string, mensagem: string): string {
-    const msg = mensagem.toLowerCase();
+    const msg = (mensagem || '').toLowerCase();
+    if (tipo === 'contato') return 'Nova mensagem de contato';
     if (msg.includes('cancelado')) return 'Pedido cancelado';
     if (msg.includes('entregue')) return 'Pedido entregue';
     if (msg.includes('enviado') || msg.includes('status') || msg.includes('atualizado')) return 'Status do pedido atualizado';

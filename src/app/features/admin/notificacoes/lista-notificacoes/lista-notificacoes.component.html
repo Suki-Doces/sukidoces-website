@@ -20,7 +20,7 @@
     }
 
     <ul class="notif-list">
-      @for (notificacao of notificacoes; track notificacao) {
+      @for (notificacao of notificacoes; track notificacao.id) {
         <li class="notif" [class.notif--unread]="!notificacao.lida">
           <span class="notif-icon" aria-hidden="true">
             <app-admin-icon [name]="notificacao.icone" />
