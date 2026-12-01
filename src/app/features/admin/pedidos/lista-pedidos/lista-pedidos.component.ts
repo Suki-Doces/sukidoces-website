@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -6,6 +6,8 @@ import { ImageFormatPipe } from 'src/app/shared/pipes/image-format.pipe';
 import { Subscription, interval } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { AdminPageHeaderComponent } from 'src/app/shared/components/admin-page-header/admin-page-header.component';
+import { AdminIconComponent } from 'src/app/shared/components/admin-icon/admin-icon.component';
+import { statusBadgeClass } from 'src/app/shared/utils/admin-status';
 
 /** Intervalo de atualização automática: pedidos feitos no app aparecem sem recarregar a página. */
 const POLLING_MS = 15000;
@@ -29,9 +31,9 @@ interface Pedido {
 
 @Component({
     selector: 'app-lista-pedidos',
-    imports: [CommonModule, FormsModule, ImageFormatPipe, AdminPageHeaderComponent],
+    imports: [CommonModule, FormsModule, ImageFormatPipe, AdminIconComponent, AdminPageHeaderComponent],
     templateUrl: './lista-pedidos.component.html',
-    styleUrls: ['./lista-pedidos.component.css']
+    styleUrls: ['./lista-pedidos.component.css', '../../../../shared/styles/admin-page.css']
 })
 export class ListaPedidosComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
@@ -59,6 +61,14 @@ export class ListaPedidosComponent implements OnInit, OnDestroy {
       .filter(p => ['pago', 'enviado', 'entregue'].includes(p.status))
       .reduce((sum, p) => sum + Number(p.valor_total), 0);
   }
+
+  pedidoSelecionado: Pedido | null = null;
+  pedidoAcao: Pedido | null = null;
+  statusDestino: 'enviado' | 'entregue' | null = null;
+  atualizandoStatus = false;
+  statusAtualizado = false;
+  mensagemStatus = '';
+  erroStatus = '';
 
   private pollingSub?: Subscription;
 
@@ -125,34 +135,81 @@ export class ListaPedidosComponent implements OnInit, OnDestroy {
     return Array.from({ length: this.totalPaginas }, (_, i) => i + 1);
   }
 
+  getBadgeClass(status: string): string {
+    return statusBadgeClass(status);
+  }
+
+  resumoItens(pedido: Pedido): string {
+    return (pedido.itens ?? []).map(it => `${it.quantidade}× ${it.nome}`).join(' · ');
+  }
+
+  get inicioRegistros(): number {
+    return this.pedidosFiltrados.length === 0 ? 0 : (this.paginaAtual - 1) * this.itensPorPagina + 1;
+  }
+
+  get fimRegistros(): number {
+    return Math.min(this.paginaAtual * this.itensPorPagina, this.pedidosFiltrados.length);
+  }
+
+  abrirDetalhes(pedido: Pedido) {
+    this.pedidoSelecionado = pedido;
+  }
+
+  @HostListener('document:keydown.escape')
+  fecharDetalhes() {
+    if (this.pedidoAcao) {
+      this.fecharModalStatus();
+    } else {
+      this.pedidoSelecionado = null;
+    }
+  }
+
   setFiltroStatus(status: string, event: Event) {
     event.preventDefault();
     this.filtroStatus = status;
     this.aplicarFiltros();
   }
 
-  // 🪄 AJUSTE FINO: Tratamento de resposta robusto
-  updateStatus(pedido: Pedido, novoStatus: string) {
-    if (!confirm(`Deseja alterar o pedido #${pedido.id_pedido} para "${novoStatus.toUpperCase()}"?`)) {
-      return;
-    }
+  updateStatus(pedido: Pedido, novoStatus: 'enviado' | 'entregue') {
+    this.pedidoAcao = pedido;
+    this.statusDestino = novoStatus;
+    this.atualizandoStatus = false;
+    this.statusAtualizado = false;
+    this.mensagemStatus = '';
+    this.erroStatus = '';
+  }
 
-    // Enviamos 'status' como esperado pela Rota 3 do back-end
+  fecharModalStatus() {
+    if (this.atualizandoStatus) return;
+    this.pedidoAcao = null;
+    this.statusDestino = null;
+    this.statusAtualizado = false;
+    this.mensagemStatus = '';
+    this.erroStatus = '';
+  }
+
+  confirmarAtualizacaoStatus() {
+    const pedido = this.pedidoAcao;
+    const novoStatus = this.statusDestino;
+    if (!pedido || !novoStatus || this.atualizandoStatus) return;
+
+    this.atualizandoStatus = true;
+    this.erroStatus = '';
     this.http.patch<{mensagem: string, pedido: Pedido}>(
-      `${this.apiUrl}/${pedido.id_pedido}/status`, 
+      `${this.apiUrl}/${pedido.id_pedido}/status`,
       { status: novoStatus }
     ).subscribe({
       next: (resposta) => {
-        // Atualiza o status apenas se o servidor confirmar a transação
         pedido.status = resposta.pedido.status;
         this.aplicarFiltros();
-        alert(resposta.mensagem);
+        this.mensagemStatus = resposta.mensagem || 'O status do pedido foi atualizado.';
+        this.statusAtualizado = true;
+        this.atualizandoStatus = false;
       },
       error: (err) => {
-        console.error('Erro detalhado:', err);
-        // Exibe a mensagem de erro específica do backend (403, 404, 500)
-        const msg = err.error?.mensagem || 'Erro desconhecido ao atualizar status.';
-        alert(msg);
+        console.error('Erro ao atualizar status do pedido:', err);
+        this.erroStatus = err.error?.mensagem || 'Não foi possível atualizar o status do pedido.';
+        this.atualizandoStatus = false;
       }
     });
   }

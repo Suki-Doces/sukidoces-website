@@ -1,249 +1,105 @@
-<app-admin-page-header
-  title="Pedidos"
-  description="Gerencie o fluxo de envios e entregas."
-  icon="package" />
+<div class="admin-page">
+  <app-admin-page-header
+    title="Pedidos"
+    description="Gerencie o fluxo de envios e entregas."
+    icon="package" />
 
-<section class="section-vendas">
-  <div class="painel-vendas">
-    <div class="dash-vendas padding-20-set">
-      <div>
-        <div class="revenue">
-          <b class="revenue-title">Total</b>
-          <img class="dots-icons" src="assets/images/icons/Dots - Icon.svg" alt="...">
-        </div>
-        <div class="vendas-text">
-          <p>Todos os tempos</p>
-        </div>
-      </div>
-      <div>
-        <div class="revenue-value">
-          <b class="revenue-text">{{ totalPedidos }}</b>
-        </div>
-      </div>
-    </div>
-
-    <div class="dash-pedidos padding-20-set">
-      <div>
-        <div class="revenue">
-          <b class="revenue-title">Concluídos</b>
-          <img class="dots-icons" src="assets/images/icons/Dots - Icon.svg" alt="...">
-        </div>
-        <div class="pedidos-text">
-          <p>Entregues</p>
-        </div>
-      </div>
-      <div>
-        <div class="revenue-value">
-          <b class="revenue-text">{{ totalConcluidos }}</b>
-        </div>
-      </div>
-    </div>
-
-    <div class="dash-pendentes padding-20-set">
-      <div class="dash-p-title">
-        <div class="revenue">
-          <b class="revenue-title">Pendentes / Cancelados</b>
-          <img class="dots-icons" src="assets/images/icons/Dots - Icon.svg" alt="...">
-        </div>
-      </div>
-
-      <div class="dash-p-dados">
-        <div class="pend-canc-pai">
-          <b class="pendentes-text">Pendentes</b>
-          <b class="pen-value-text">{{ totalPendentes }}</b>
-        </div>
-
-        <img class="traco-icon" src="assets/images/icons/Traco - Icon.svg" alt="|">
-
-        <div class="cancelados-parent">
-          <b class="cancelados">Cancelados</b>
-          <b class="cash">{{ totalCancelados }}</b>
-        </div>
-      </div>
-    </div>
+  <div class="admin-kpis pedidos-kpis">
+    <article class="admin-kpi">
+      <span class="admin-kpi-label">Total de pedidos</span>
+      <span class="admin-kpi-value">{{ totalPedidos }}</span>
+      <span class="pedidos-kpi-note">Todos os tempos</span>
+    </article>
+    <article class="admin-kpi">
+      <span class="admin-kpi-label">Pendentes</span>
+      <span class="admin-kpi-value admin-kpi-value--warning">{{ totalPendentes }}</span>
+      <span class="pedidos-kpi-note">Aguardando processamento</span>
+    </article>
+    <article class="admin-kpi">
+      <span class="admin-kpi-label">Cancelados</span>
+      <span class="admin-kpi-value admin-kpi-value--danger">{{ totalCancelados }}</span>
+      <span class="pedidos-kpi-note">Pedidos cancelados</span>
+    </article>
   </div>
-</section>
 
-<footer class="table">
+  <section class="admin-card">
+    <h2 class="admin-card-title">Gerenciar pedidos</h2>
 
-  <section class="table_header">
-
-    <div class="input-group">
-      <input
-        type="search"
-        placeholder="ID, Nome ou Email do Cliente..."
-        [(ngModel)]="busca"
-        (input)="aplicarFiltros()">
-
-      <img
-        src="assets/images/icons/Lupa - icon.svg"
-        alt="Pesquisar">
+    <div class="admin-toolbar">
+      <label class="admin-search">
+        <app-admin-icon name="search" />
+        <input
+          type="search"
+          placeholder="Pesquisar ID, nome ou e-mail"
+          aria-label="Pesquisar ID, nome ou e-mail"
+          [(ngModel)]="busca"
+          (input)="aplicarFiltros()">
+      </label>
     </div>
 
-    <div class="table_order">
-      <a
-        href="#"
-        class="table_pedidos"
-        [class.active]="filtroStatus === 'todos'"
-        (click)="setFiltroStatus('todos', $event)">
-        Todos
-      </a>
-
-      <a
-        href="#"
-        class="table_pendentes"
-        [class.active]="filtroStatus === 'pendente'"
-        (click)="setFiltroStatus('pendente', $event)">
-        Pendentes
-      </a>
-
-      <a
-        href="#"
-        class="table_pedidos"
-        [class.active]="filtroStatus === 'enviado'"
-        (click)="setFiltroStatus('enviado', $event)">
-        Enviados
-      </a>
-
-      <a
-        href="#"
-        class="table_concluidos"
-        [class.active]="filtroStatus === 'entregue'"
-        (click)="setFiltroStatus('entregue', $event)">
-        Entregues
-      </a>
-
-      <a
-        href="#"
-        class="table_cancelados"
-        [class.active]="filtroStatus === 'cancelado'"
-        (click)="setFiltroStatus('cancelado', $event)">
-        Cancelados
-      </a>
+    <div class="admin-filters" role="group" aria-label="Filtrar por status">
+      <button type="button" class="admin-filter" [class.is-active]="filtroStatus === 'todos'" [attr.aria-pressed]="filtroStatus === 'todos'" (click)="setFiltroStatus('todos', $event)">Todos</button>
+      <button type="button" class="admin-filter" [class.is-active]="filtroStatus === 'pendente'" [attr.aria-pressed]="filtroStatus === 'pendente'" (click)="setFiltroStatus('pendente', $event)">Pendentes</button>
+      <button type="button" class="admin-filter" [class.is-active]="filtroStatus === 'pago'" [attr.aria-pressed]="filtroStatus === 'pago'" (click)="setFiltroStatus('pago', $event)">Pagos</button>
+      <button type="button" class="admin-filter" [class.is-active]="filtroStatus === 'enviado'" [attr.aria-pressed]="filtroStatus === 'enviado'" (click)="setFiltroStatus('enviado', $event)">Enviados</button>
+      <button type="button" class="admin-filter" [class.is-active]="filtroStatus === 'entregue'" [attr.aria-pressed]="filtroStatus === 'entregue'" (click)="setFiltroStatus('entregue', $event)">Entregues</button>
+      <button type="button" class="admin-filter" [class.is-active]="filtroStatus === 'cancelado'" [attr.aria-pressed]="filtroStatus === 'cancelado'" (click)="setFiltroStatus('cancelado', $event)">Cancelados</button>
     </div>
 
-  </section>
-
-  <section class="table_body">
-
-    <table>
-
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Cliente</th>
-          <th>Itens / Resumo</th>
-          <th>Data</th>
-          <th>Origem</th>
-          <th class="status-th">Status</th>
-          <th>Valor</th>
-          <th>Ações</th>
-        </tr>
-      </thead>
-
-      <tbody>
-
-        @for (p of pedidosPaginados; track p) {
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
           <tr>
-            <td>
-              #{{ p.id_pedido.toString().padStart(4, '0') }}
-            </td>
-            <td>
-              <strong>{{ p.cliente_nome }}</strong>
-              <br>
-                <small style="color: #666;">
-                  {{ p.cliente_email }}
-                </small>
+            <th>Pedido / Data</th>
+            <th>Cliente</th>
+            <th>Itens</th>
+            <th>Status</th>
+            <th>Valor</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of pedidosPaginados; track p) {
+            <tr>
+              <td [title]="formatarData(p.data_pedido)">
+                #{{ p.id_pedido.toString().padStart(4, '0') }}<br>
+                {{ p.data_pedido | date:'dd/MM/yyyy' }}
+              </td>
+              <td class="ped-wrap">
+                {{ p.cliente_nome }}<br>
+                {{ p.cliente_email }}
               </td>
               <td>
-                @for (it of p.itens; track it) {
-                  <div
-                    style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
-                    <img
-                      [src]="it.imagem | imageFormat"
-                      alt="doce"
-                      width="28"
-                      height="28"
-                      style="border-radius: 4px; object-fit: cover;">
-                    <small>
-                      {{ it.quantidade }}x {{ it.nome }}
-                    </small>
+                @if (p.itens && p.itens.length > 0) {
+                  <div class="ped-items">
+                    <img class="ped-thumb" [src]="p.itens[0].imagem | imageFormat" alt="">
+                    <span class="ped-items-text" [title]="resumoItens(p)">{{ resumoItens(p) }}</span>
                   </div>
+                } @else {
+                  —
                 }
               </td>
               <td>
-                {{ formatarData(p.data_pedido) }}
+                <span class="admin-badge" [ngClass]="getBadgeClass(p.status)">{{ p.status | titlecase }}</span>
               </td>
+              <td>{{ p.valor_total | currency:'BRL':'symbol':'1.2-2' }}</td>
               <td>
-                <span
-                  class="origem-badge"
-                  [class.origem-app]="p.origem === 'mobile'"
-                  [class.origem-site]="p.origem === 'web'"
-                  [attr.title]="p.origem === 'mobile' ? 'Pedido feito pelo aplicativo' : p.origem === 'web' ? 'Pedido feito pelo site' : 'Origem não registrada'">
-                  {{ formatarOrigem(p.origem) }}
-                </span>
-              </td>
-              <td>
-                <p
-                  class="status"
-                  [ngClass]="p.status">
-                  {{ p.status | titlecase }}
-                </p>
-              </td>
-              <td>
-                <strong>
-                  {{ p.valor_total | currency:'BRL':'symbol':'1.2-2' }}
-                </strong>
-              </td>
-              <td>
-                <div class="action-cell">
+                <div class="admin-row-actions">
+                  <button type="button" class="admin-link-btn admin-link-btn--info" (click)="abrirDetalhes(p)">
+                    <app-admin-icon name="eye" />
+                    Ver detalhes
+                  </button>
                   @if (p.status === 'pago') {
-                    <button
-                      class="btn-action btn-dispatch"
-                      (click)="updateStatus(p, 'enviado')">
-                      <span class="material-symbols-rounded">
-                        local_shipping
-                      </span>
+                    <button type="button" class="admin-link-btn admin-link-btn--success" (click)="updateStatus(p, 'enviado')">
+                      <app-admin-icon name="truck" />
                       Despachar
                     </button>
                   }
                   @if (p.status === 'enviado') {
-                    <button
-                      class="btn-action btn-deliver"
-                      (click)="updateStatus(p, 'entregue')">
-                      <span class="material-symbols-rounded">
-                        check_circle
-                      </span>
-                      Entregue
+                    <button type="button" class="admin-link-btn admin-link-btn--success" (click)="updateStatus(p, 'entregue')">
+                      <app-admin-icon name="package-check" />
+                      Marcar entregue
                     </button>
-                  }
-                  @if (p.status === 'pendente') {
-                    <span
-                      class="btn-action btn-waiting">
-                      <span class="material-symbols-rounded">
-                        schedule
-                      </span>
-                      Aguard. Pagto
-                    </span>
-                  }
-                  @if (p.status === 'entregue') {
-                    <span
-                      class="btn-action btn-done">
-                      <span class="material-symbols-rounded">
-                        done_all
-                      </span>
-                      Concluído
-                    </span>
-                  }
-                  @if (p.status === 'cancelado') {
-                    <span
-                      class="btn-action btn-waiting"
-                      style="background-color: #ef4343;">
-                      <span class="material-symbols-rounded">
-                        block
-                      </span>
-                      Cancelado
-                    </span>
                   }
                 </div>
               </td>
@@ -251,54 +107,168 @@
           }
 
           @if (pedidosFiltrados.length === 0 && !isLoading) {
-            <tr>
-              <td colspan="7" style="text-align:center; padding:20px;">
-                Nenhum pedido encontrado.
-              </td>
-            </tr>
+            <tr><td colspan="6" class="admin-empty">Nenhum pedido encontrado.</td></tr>
           }
 
           @if (isLoading) {
-            <tr>
-              <td colspan="7" style="text-align:center; padding:20px;">
-                Carregando pedidos...
-              </td>
-            </tr>
+            <tr><td colspan="6" class="admin-empty">Carregando pedidos...</td></tr>
           }
-
         </tbody>
-
       </table>
+    </div>
 
-    </section>
-
-    <!-- PAGINAÇÃO -->
-
-    @if (totalPaginas > 1) {
-      <div class="pagination">
-        <button
-          class="page-btn prev"
-          (click)="mudarPagina(paginaAtual - 1)"
-          [disabled]="paginaAtual === 1">
-          ← Anterior
-        </button>
-        <div class="page-numbers">
-          @for (pagina of obterPaginasArray(); track pagina) {
-            <button
-              class="page-number"
-              [class.active]="pagina === paginaAtual"
-              (click)="mudarPagina(pagina)">
-              {{ pagina }}
-            </button>
-          }
-        </div>
-        <button
-          class="page-btn next"
-          (click)="mudarPagina(paginaAtual + 1)"
-          [disabled]="paginaAtual === totalPaginas">
-          Próxima →
-        </button>
+    <div class="admin-pagination">
+      <span class="admin-pagination-info">Mostrando {{ inicioRegistros }} a {{ fimRegistros }} de {{ pedidosFiltrados.length }} registros</span>
+      <div class="admin-pagination-pages">
+        <button type="button" class="admin-page-btn" aria-label="Página anterior" (click)="mudarPagina(paginaAtual - 1)" [disabled]="paginaAtual === 1">‹</button>
+        @for (pagina of obterPaginasArray(); track pagina) {
+          <button type="button" class="admin-page-btn" [class.active]="pagina === paginaAtual"
+                  [attr.aria-current]="pagina === paginaAtual ? 'page' : null" (click)="mudarPagina(pagina)">{{ pagina }}</button>
+        }
+        <button type="button" class="admin-page-btn" aria-label="Próxima página" (click)="mudarPagina(paginaAtual + 1)" [disabled]="paginaAtual === totalPaginas">›</button>
       </div>
-    }
+    </div>
+  </section>
+</div>
 
-  </footer>
+@if (pedidoSelecionado; as ped) {
+  <div class="admin-modal-backdrop" (click)="fecharDetalhes()">
+    <section class="admin-modal ped-modal" role="dialog" aria-modal="true" aria-labelledby="pedido-detalhes-titulo" (click)="$event.stopPropagation()">
+      <header class="ped-modal-header">
+        <div class="ped-modal-heading">
+          <span class="ped-modal-icon" aria-hidden="true">
+            <app-admin-icon name="package" />
+          </span>
+          <div>
+            <span class="ped-modal-eyebrow">Resumo do pedido</span>
+            <h2 class="ped-modal-title" id="pedido-detalhes-titulo">Pedido #{{ ped.id_pedido.toString().padStart(4, '0') }}</h2>
+          </div>
+        </div>
+        <button type="button" class="ped-modal-close" aria-label="Fechar" (click)="fecharDetalhes()">
+          <app-admin-icon name="x" />
+        </button>
+      </header>
+
+      <div class="ped-modal-body">
+        <div class="ped-status-panel">
+          <span>Status do pedido</span>
+          <span class="admin-badge" [ngClass]="getBadgeClass(ped.status)">{{ ped.status | titlecase }}</span>
+        </div>
+
+        <dl class="ped-dl">
+          <div class="ped-info-card">
+            <dt>Data do pedido</dt>
+            <dd>{{ formatarData(ped.data_pedido) }}</dd>
+          </div>
+          <div class="ped-info-card">
+            <dt>Cliente</dt>
+            <dd>{{ ped.cliente_nome }}</dd>
+          </div>
+          <div class="ped-info-card ped-info-card--wide">
+            <dt>E-mail</dt>
+            <dd class="ped-wrap">{{ ped.cliente_email }}</dd>
+          </div>
+          <div class="ped-info-card">
+            <dt>Pagamento</dt>
+            <dd>{{ formatarMetodo(ped.metodo_pagamento) }}</dd>
+          </div>
+          <div class="ped-info-card">
+            <dt>Origem do pedido</dt>
+            <dd>{{ formatarOrigem(ped.origem) }}</dd>
+          </div>
+        </dl>
+
+        <div class="ped-total-card">
+          <span>Valor total</span>
+          <strong>{{ ped.valor_total | currency:'BRL':'symbol':'1.2-2' }}</strong>
+        </div>
+
+        @if (ped.itens && ped.itens.length > 0) {
+          <div class="ped-itens-detalhe">
+            <div class="ped-items-heading">
+              <span>Itens do pedido</span>
+              <span>{{ ped.itens.length }} {{ ped.itens.length === 1 ? 'item' : 'itens' }}</span>
+            </div>
+            <ul>
+              @for (it of ped.itens; track it) {
+                <li>
+                  <img class="ped-item-image" [src]="it.imagem | imageFormat" alt="">
+                  <span class="ped-item-description">
+                    <strong>{{ it.nome }}</strong>
+                    <small>Quantidade: {{ it.quantidade }}</small>
+                  </span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+      </div>
+
+      <footer class="ped-modal-footer">
+        <button type="button" class="admin-btn-secondary" (click)="fecharDetalhes()">Fechar detalhes</button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (pedidoAcao; as pedido) {
+  <div class="admin-modal-backdrop" (click)="fecharModalStatus()">
+    <section
+      class="admin-modal pedido-acao-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pedido-acao-titulo"
+      (click)="$event.stopPropagation()">
+      @if (statusAtualizado) {
+        <span class="pedido-acao-icon pedido-acao-icon--success" aria-hidden="true">
+          <app-admin-icon name="check" />
+        </span>
+        <h2 class="pedido-acao-title" id="pedido-acao-titulo">Status atualizado</h2>
+        <p class="pedido-acao-message">{{ mensagemStatus }}</p>
+        <footer class="pedido-acao-footer">
+          <button type="button" class="admin-btn-primary" (click)="fecharModalStatus()">Concluir</button>
+        </footer>
+      } @else {
+        <span
+          class="pedido-acao-icon"
+          [class.pedido-acao-icon--delivery]="statusDestino === 'entregue'"
+          aria-hidden="true">
+          <app-admin-icon [name]="statusDestino === 'enviado' ? 'truck' : 'package-check'" />
+        </span>
+        <h2 class="pedido-acao-title" id="pedido-acao-titulo">
+          {{ statusDestino === 'enviado' ? 'Confirmar despacho?' : 'Confirmar entrega?' }}
+        </h2>
+        <p class="pedido-acao-message">
+          Deseja {{ statusDestino === 'enviado' ? 'despachar' : 'marcar como entregue' }}
+          o pedido <strong>#{{ pedido.id_pedido.toString().padStart(4, '0') }}</strong>
+          de <strong>{{ pedido.cliente_nome }}</strong>?
+        </p>
+        <div class="pedido-acao-next-status">
+          Novo status
+          <span class="admin-badge" [ngClass]="getBadgeClass(statusDestino || '')">
+            {{ statusDestino | titlecase }}
+          </span>
+        </div>
+
+        @if (erroStatus) {
+          <div class="admin-alert admin-alert--error pedido-acao-error" role="alert">{{ erroStatus }}</div>
+        }
+
+        <footer class="pedido-acao-footer">
+          <button type="button" class="admin-btn-secondary" (click)="fecharModalStatus()" [disabled]="atualizandoStatus">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="pedido-acao-confirmar"
+            [class.pedido-acao-confirmar--delivery]="statusDestino === 'entregue'"
+            (click)="confirmarAtualizacaoStatus()"
+            [disabled]="atualizandoStatus">
+            {{ atualizandoStatus ? 'Atualizando...' : statusDestino === 'enviado' ? 'Confirmar despacho' : 'Confirmar entrega' }}
+          </button>
+        </footer>
+      }
+    </section>
+  </div>
+}
