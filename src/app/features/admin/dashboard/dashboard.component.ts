@@ -69,14 +69,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return Math.min(this.paginaAtual * this.itensPorPagina, this.transacoesFiltradas.length);
   }
 
-  variacaoTexto(valor: number): string {
+  variacaoTexto(valor: number, atual: number, anterior: number): string {
+    if (anterior === 0) return atual > 0 ? 'Novo' : '0%';
     if (valor > 0) return `+${valor}%`;
     if (valor < 0) return `${valor}%`;
     return '0%';
   }
 
-  variacaoClass(valor: number): string {
-    return valor > 0 ? 'text-green' : valor < 0 ? 'text-red' : 'text-gray';
+  variacaoClass(atual: number, anterior: number): string {
+    return atual > anterior ? 'text-green' : atual < anterior ? 'text-red' : 'text-gray';
   }
 
   valorVendido(produto: any): number {

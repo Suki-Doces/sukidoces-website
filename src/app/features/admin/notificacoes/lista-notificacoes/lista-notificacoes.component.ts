@@ -88,11 +88,13 @@ export class ListaNotificacoesComponent implements OnInit, OnDestroy {
 
           this.notificacoes = listaBruta.map((n: any) => ({
             id: n.id_notificacao ?? n.id,
-            mensagem: n.mensagem ?? n.message ?? '',
+            mensagem: this.traduzirMensagem(n.mensagem ?? n.message ?? ''),
             tempo: n.data_criacao ? new Date(n.data_criacao).toLocaleDateString('pt-BR') : '',
             icone: this.getIconePorTipo(n.tipo ?? n.type ?? '', n.mensagem ?? n.message ?? ''),
             lida: Boolean(n.lido ?? n.isRead),
-            titulo: n.titulo || n.title || this.getTitulo(n.tipo ?? n.type ?? '', n.mensagem ?? n.message ?? ''),
+            titulo: this.traduzirTitulo(
+              n.titulo || n.title || this.getTitulo(n.tipo ?? n.type ?? '', n.mensagem ?? n.message ?? '')
+            ),
             dataCriacao: n.data_criacao ?? n.createdAt ?? ''
           }));
 
@@ -179,6 +181,47 @@ export class ListaNotificacoesComponent implements OnInit, OnDestroy {
       case 'carrinho': return 'Atividade no carrinho';
       default: return 'Nova mensagem de contato';
     }
+  }
+
+  private traduzirTitulo(titulo: string): string {
+    const traducoes: Record<string, string> = {
+      'new suki doces order!': 'Novo pedido Suki Doces',
+      'new registration!': 'Novo cadastro',
+      'payment confirmed!': 'Pagamento confirmado',
+      'status update!': 'Atualização do pedido',
+      'order cancelled': 'Pedido cancelado',
+      'order canceled': 'Pedido cancelado'
+    };
+
+    return traducoes[titulo.trim().toLowerCase()] ?? titulo;
+  }
+
+  private traduzirMensagem(mensagem: string): string {
+    const cadastro = /^New registration!\s+(.+)\s+created an account\.$/i.exec(mensagem);
+    if (cadastro) return `Novo cadastro: ${cadastro[1]} criou uma conta.`;
+
+    const pedidoCriado = /^Order #(\d+) of R\$ ([\d.,]+)(?: \((website|mobile app)\))?\.$/i.exec(mensagem);
+    if (pedidoCriado) {
+      const valor = pedidoCriado[2].replace(/\.(\d{2})$/, ',$1');
+      const origem =
+        pedidoCriado[3]?.toLowerCase() === 'website'
+          ? ' (site)'
+          : pedidoCriado[3]
+            ? ' (aplicativo móvel)'
+            : '';
+      return `Pedido #${pedidoCriado[1]} no valor de R$ ${valor}${origem}.`;
+    }
+
+    const pagamento = /^Order #(\d+) paid\.$/i.exec(mensagem);
+    if (pagamento) return `Pedido #${pagamento[1]} pago.`;
+
+    const status = /^Order #(\d+) was updated to:\s*(.+)\.$/i.exec(mensagem);
+    if (status) return `Pedido #${status[1]} atualizado para: ${status[2]}.`;
+
+    const cancelamento = /^Order #(\d+) was cancelled by the customer\.$/i.exec(mensagem);
+    if (cancelamento) return `Pedido #${cancelamento[1]} cancelado pelo cliente.`;
+
+    return mensagem;
   }
 
   get naoLidasTotal(): number {

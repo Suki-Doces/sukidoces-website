@@ -10,7 +10,9 @@
       <strong class="admin-kpi-value">{{ resumo.vendasSemana | currency:'BRL':'symbol':'1.2-2' }}</strong>
       <span class="admin-kpi-note">
         Semana anterior: {{ resumo.vendasPassada | currency:'BRL':'symbol':'1.2-2' }} ·
-        <b [ngClass]="variacaoClass(resumo.aumentoVendas)">{{ variacaoTexto(resumo.aumentoVendas) }}</b>
+        <b [ngClass]="variacaoClass(resumo.vendasSemana, resumo.vendasPassada)">
+          {{ variacaoTexto(resumo.aumentoVendas, resumo.vendasSemana, resumo.vendasPassada) }}
+        </b>
       </span>
     </article>
 
@@ -20,7 +22,9 @@
       <span class="admin-kpi-note">
         Semana anterior: {{ resumo.pedidosPassada }}
         {{ resumo.pedidosPassada === 1 ? 'pedido' : 'pedidos' }} ·
-        <b [ngClass]="variacaoClass(resumo.aumentoPedidos)">{{ variacaoTexto(resumo.aumentoPedidos) }}</b>
+        <b [ngClass]="variacaoClass(resumo.pedidosSemana, resumo.pedidosPassada)">
+          {{ variacaoTexto(resumo.aumentoPedidos, resumo.pedidosSemana, resumo.pedidosPassada) }}
+        </b>
       </span>
     </article>
 
