@@ -52,6 +52,9 @@
       <input class="login-input" type="password" name="senha" [(ngModel)]="formData.senha"
         placeholder="Sua senha" required />
 
+      <a class="forgot-password-link" routerLink="/esqueci-senha"
+        [queryParams]="{ email: formData.email }">Esqueci minha senha</a>
+
       <button class="btn btn-glass btn-primary login-btn" type="submit"
         [disabled]="!loginForm.valid || isLoading">
         {{ isLoading ? 'Aguarde...' : 'Entrar' }}
@@ -97,6 +100,11 @@
   @if (errorMessage) {
     <div class="error">
       {{ errorMessage }}
+    </div>
+  }
+  @if (successMessage) {
+    <div class="success" role="status">
+      {{ successMessage }}
     </div>
   }
 </div>

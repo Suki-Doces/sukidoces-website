@@ -5,7 +5,7 @@ import { environment } from 'src/environments/environment';
 import { AuthService } from '../services/auth.service';
 
 /** Rotas de autenticação: nunca tentam renovar o token (evita loop). */
-const AUTH_ROUTES = ['/usuario/login', '/admin/login', '/usuario/registro', '/usuario/refresh'];
+const AUTH_ROUTES = ['/usuario/login', '/admin/login', '/usuario/registro', '/usuario/refresh', '/usuario/redefinir-senha'];
 
 const withToken = (req: HttpRequest<unknown>, token: string) =>
   req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });

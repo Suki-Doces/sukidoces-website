@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { NgxMaskDirective } from 'ngx-mask';
 import { ProductService } from 'src/app/core/services/product.service';
 
@@ -25,6 +25,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   isLoading = false;
   isTransitioning = false;
   errorMessage = '';
+  successMessage = '';
 
 
   formData = {
@@ -44,12 +45,18 @@ export class LoginComponent implements OnInit, OnDestroy {
   // <-- CartService Injetado no construtor
   constructor(
     private authService: AuthService,
+    private route: ActivatedRoute,
     private router: Router,
     private cartService: CartService,
     private productService: ProductService
   ) { }
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('senhaRedefinida') === 'true') {
+      this.formData.email = this.route.snapshot.queryParamMap.get('email') ?? '';
+      this.successMessage = 'Senha redefinida com sucesso! Entre com a nova senha.';
+    }
+
     this.carregarProdutos();
   }
 
@@ -131,6 +138,7 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   onSubmit() {
     this.errorMessage = '';
+    this.successMessage = '';
 
     if (!this.isLoginMode && this.formData.senha !== this.formData.confirmar_senha) {
       this.errorMessage = 'As senhas não coincidem.';

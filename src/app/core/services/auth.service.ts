@@ -59,6 +59,13 @@ export class AuthService {
       .pipe(tap((res) => this.startSession(res, res.user.nivel)));
   }
 
+  resetPassword(data: { email: string; novaSenha: string }): Observable<{ success: boolean; message: string }> {
+    return this.http.post<{ success: boolean; message: string }>(
+      `${this.API_URL}/redefinir-senha`,
+      data,
+    );
+  }
+
   logout(): void {
     const refreshToken = localStorage.getItem(REFRESH_KEY);
     const accessToken = localStorage.getItem(TOKEN_KEY);

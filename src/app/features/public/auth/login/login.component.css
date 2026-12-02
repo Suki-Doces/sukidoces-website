@@ -47,6 +47,19 @@
     width: 100%;
 }
 
+.forgot-password-link {
+    display: block;
+    color: var(--color-1);
+    text-align: right;
+    margin: -8px 0 15px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.forgot-password-link:hover {
+    text-decoration: underline;
+}
+
 .login-btn:disabled {
     background-color: var(--gls-color-5);
     color: var(--t-color-7);
@@ -62,6 +75,16 @@
     font-weight: bold;
     margin-top: 15px;
     background-color: var(--gls-danger);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.success {
+    color: #2d6a4f;
+    font-weight: bold;
+    margin-top: 15px;
+    background-color: rgba(40, 167, 69, 0.12);
+    border: 1px solid var(--color-1);
     padding: 10px;
     border-radius: 8px;
 }
